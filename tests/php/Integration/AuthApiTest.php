@@ -25,30 +25,15 @@ final class AuthApiTest extends TestCase
             ['DOCS_DB_PATH' => $this->dbPath]
         );
         $this->assertSame(0, $code);
-        $port = random_int(40001, 60000);
-        $this->base = "http://127.0.0.1:$port";
-        $this->server = new Process(
-            [PHP_BINARY, '-S', "127.0.0.1:$port", '-t', __DIR__ . '/../../../public'],
-            null,
-            ['DOCS_DB_PATH' => $this->dbPath]
-        );
-        $this->server->start();
-        $probe = new Client(['base_uri' => $this->base, 'http_errors' => false, 'timeout' => 5]);
-        $deadline = microtime(true) + 5;
-        while (microtime(true) < $deadline) {
-            try {
-                $probe->get('/api/health.php');
-                return;
-            } catch (\Throwable) {
-                usleep(100000);
-            }
-        }
-        $this->fail('server did not start');
+        [$this->server, $this->base] = $this->startPublicPhpServer(['DOCS_DB_PATH' => $this->dbPath]);
     }
 
     protected function tearDown(): void
     {
-        $this->server?->stop();
+        if ($this->server !== null) {
+            $this->server->stop(2, SIGKILL);
+            $this->server = null;
+        }
         foreach (glob($this->tmpDir . '/*') ?: [] as $f) {
             @unlink($f);
         }
