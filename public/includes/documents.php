@@ -298,6 +298,10 @@ function docsListDocuments(array $filters = [], ?PDO $db = null): array
         $where[] = 'd.folder_id = :f';
         $params[':f'] = (int)$filters['folder_id'];
     }
+    if (isset($filters['directory_path']) && is_string($filters['directory_path']) && $filters['directory_path'] !== '') {
+        $where[] = 'f.directory_path = :dp';
+        $params[':dp'] = $filters['directory_path'];
+    }
     if (empty($filters['include_trashed'])) {
         $where[] = 'd.trashed_at IS NULL';
     }
