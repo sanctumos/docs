@@ -7,6 +7,7 @@ try {
     $user = docsRequireApiAuth();
     $docs = docsListDocuments([
         'folder_id' => $_GET['folder_id'] ?? null,
+        'directory_path' => $_GET['directory_path'] ?? null,
         'include_trashed' => filter_var($_GET['include_trashed'] ?? false, FILTER_VALIDATE_BOOLEAN),
         'include_body' => filter_var($_GET['include_body'] ?? false, FILTER_VALIDATE_BOOLEAN),
         'limit' => $_GET['limit'] ?? null,
