@@ -10,6 +10,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/../public/includes/database.php';
+require_once __DIR__ . '/../public/includes/folders.php';
 
 $opts = getopt('', ['username:', 'email:', 'password:', 'pass-file:']);
 
@@ -68,6 +69,7 @@ try {
         $db->prepare('INSERT OR IGNORE INTO app_settings (key, value, updated_at) VALUES (:k, :v, :t)')
             ->execute([':k' => $k, ':v' => $v, ':t' => $now]);
     }
+    docsEnsureUnfiledFolder($db);
     $db->commit();
 } catch (Throwable $e) {
     $db->rollBack();
