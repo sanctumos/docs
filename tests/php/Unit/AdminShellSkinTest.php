@@ -1194,7 +1194,7 @@ final class AdminShellSkinTest extends TestCase
 
     // ------------------------------------------------------------ stub pages
 
-    public function testStubPagesRenderInsideTheShell(): void
+    public function testShellPagesRenderInsideTheShell(): void
     {
         $u = $this->admin('mark', ['display_name' => 'Mark']);
         $bot = $this->agent('scout');
@@ -1225,18 +1225,19 @@ final class AdminShellSkinTest extends TestCase
 
         [$html] = $this->page('admin/doc.php', 'GET', ['id' => (string)$doc['id']]);
         $this->assertStringContainsString('data-doc-mode="view"', $html);
-        $this->assertStringContainsString('<article id="doc-view" data-doc-id="' . $doc['id'] . '" data-version="1">', $html);
+        $this->assertStringContainsString('<article id="doc-view" data-doc-id="' . $doc['id'] . '" data-version="1"', $html);
         $this->assertStringContainsString('<h1 id="doc-title" class="page-header__title doc-wrap">Runbook</h1>', $html);
         $this->assertStringContainsString('<strong>world</strong>', $html, 'rendered by docsRenderMarkdown');
-        $this->assertStringContainsString('by You · v1', $html);
+        $this->assertMatchesRegularExpression('#by You · <button type="button" class="doc-version-link" data-drawer-open="history"[^>]*>v1</button>#', $html);
         $this->assertSame(['page' => 'doc', 'doc_id' => $doc['id'], 'doc_version' => 1, 'folder_path' => '/unfiled', 'mode' => 'view', 'focused_proposal_id' => null], $this->contextFrom($html));
         $this->assertStringNotContainsString('Hello **world**', $this->contextFrom($html)['folder_path'] ?? '');
-        $this->assertStringNotContainsString('<textarea', $html, 'no second editor');
+        $this->assertStringNotContainsString('id="doc-body"', $html, 'View has no editor');
+        $this->assertStringNotContainsString('id="doc-editor"', $html, 'View has no editor');
         $this->assertStringContainsString('aria-current="page" data-nav="docs"', $html);
 
         docsUpdateDocument($doc['id'], ['body_md' => 'agent text', 'expected_version' => 1], $bot['id'], $this->db);
         [$html] = $this->page('admin/doc.php', 'GET', ['id' => (string)$doc['id']]);
-        $this->assertStringContainsString('by Scout<span class="doc-agent-chip">Agent</span> · v2', $html);
+        $this->assertStringContainsString('by Scout<span class="doc-agent-chip">Agent</span> · <button type="button" class="doc-version-link"', $html);
 
         docsTrashDocument($doc['id'], $this->db);
         [$html] = $this->page('admin/doc.php', 'GET', ['id' => (string)$doc['id']]);
@@ -1248,20 +1249,22 @@ final class AdminShellSkinTest extends TestCase
 
         $unfiled = docsEnsureUnfiledFolder($this->db);
         [$html] = $this->page('admin/doc.php', 'GET', ['new' => '1']);
-        $this->assertStringContainsString('<h1 class="page-header__title">New document</h1>', $html);
-        $this->assertStringContainsString('In /unfiled', $html);
+        $this->assertStringContainsString('<form id="doc-editor" class="doc-editor" data-doc-id="" data-version="0"', $html, 'the real editor, not a placeholder');
+        $this->assertStringNotContainsString('The editor arrives with the document workspace', $html);
+        $this->assertStringNotContainsString('data-editor-pending', $html);
+        $this->assertStringContainsString('aria-current="page">New document</li>', $html);
         $this->assertStringContainsString('data-doc-mode="edit"', $html);
         $this->assertSame(1, (int)$this->db->query('SELECT COUNT(*) FROM documents')->fetchColumn(), 'no row before the first Save');
         [$html] = $this->page('admin/doc.php', 'GET', ['new' => '1', 'folder' => (string)$unfiled['id']]);
-        $this->assertStringContainsString('In /unfiled', $html);
+        $this->assertStringContainsString('data-folder-id="' . $unfiled['id'] . '"', $html);
         [$html] = $this->page('admin/doc.php', 'GET', ['new' => '1', 'folder' => '999']);
         $this->assertSame(404, $GLOBALS['__docs_page_status']);
 
         [$html] = $this->page('admin/history.php', 'GET', ['doc' => (string)$doc['id']]);
         $this->assertStringContainsString('<h1 class="page-header__title">History</h1>', $html);
-        $this->assertStringContainsString('<tr data-version="2">', $html);
+        $this->assertMatchesRegularExpression('/<tr data-version="2"( class="is-picked")?>/', $html);
         $this->assertStringContainsString('“Created”', $html);
-        $this->assertStringContainsString('<span class="doc-agent-chip">Current</span>', $html);
+        $this->assertStringContainsString('<span class="doc-current-badge">Current</span>', $html);
         $this->assertSame('history', $this->contextFrom($html)['page']);
         $this->assertStringContainsString('aria-current="page" data-nav="docs"', $html);
         [$html] = $this->page('admin/history.php', 'GET', ['doc' => 'x']);
