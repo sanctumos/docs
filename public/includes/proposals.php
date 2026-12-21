@@ -427,9 +427,14 @@ function docsFinishProposal(int $id, string $status, string $event, int $actorId
  * Accept (human only). Applies the proposal as the next document version authored by the accepting human.
  * 409 proposal.stale when the live version moved. The edit lease never blocks this.
  *
+ * Edit & Accept (VISUAL-SPEC §6.3): $edited = ['body_md' => string, 'title' => ?string, 'expected_version' => int]
+ * saves the human's reviewed text instead of the proposed text. The stale guard does not apply (the human edited
+ * on top of the live version); the optimistic lock on expected_version does (409 document.version_conflict).
+ *
+ * @param array{body_md?:mixed,title?:mixed,expected_version?:mixed}|null $edited
  * @return array{proposal:array<string,mixed>,document:array<string,mixed>}
  */
-function docsAcceptProposal(array $actor, int $id, ?string $changeSummary = null, ?PDO $db = null): array
+function docsAcceptProposal(array $actor, int $id, ?string $changeSummary = null, ?PDO $db = null, ?array $edited = null): array
 {
     $db = $db ?? docsGetDb();
     docsRequireHumanActor($actor);
@@ -438,7 +443,7 @@ function docsAcceptProposal(array $actor, int $id, ?string $changeSummary = null
     if ($doc['trashed_at'] !== null) {
         throw new DocsConflictException('Document is in the trash.', 'document.trashed');
     }
-    if ($doc['version'] !== (int)$row['base_version']) {
+    if ($edited === null && $doc['version'] !== (int)$row['base_version']) {
         throw new DocsConflictException(
             'The document changed since this proposal was made.',
             'proposal.stale',
@@ -450,9 +455,22 @@ function docsAcceptProposal(array $actor, int $id, ?string $changeSummary = null
     if ($summary === '') {
         $summary = "Accepted {$row['author_username']}'s {$row['proposal_type']}";
     }
-    $data = ['expected_version' => $doc['version'], 'body_md' => (string)$row['proposed_body_md'], 'change_summary' => $summary];
-    if ($row['proposed_title'] !== null) {
-        $data['title'] = $row['proposed_title'];
+    if ($edited !== null) {
+        if (!isset($edited['body_md']) || !is_string($edited['body_md'])) {
+            throw new DocsValidationException('body_md is required and must be a string.', 'validation.invalid_body');
+        }
+        if (!isset($edited['expected_version']) || !is_numeric($edited['expected_version'])) {
+            throw new DocsValidationException('expected_version is required.', 'validation.missing_expected_version');
+        }
+        $data = ['expected_version' => (int)$edited['expected_version'], 'body_md' => $edited['body_md'], 'change_summary' => $summary];
+        if (isset($edited['title']) && is_string($edited['title'])) {
+            $data['title'] = $edited['title'];
+        }
+    } else {
+        $data = ['expected_version' => $doc['version'], 'body_md' => (string)$row['proposed_body_md'], 'change_summary' => $summary];
+        if ($row['proposed_title'] !== null) {
+            $data['title'] = $row['proposed_title'];
+        }
     }
     $updated = docsUpdateDocument($doc['id'], $data, (int)$actor['id'], $db);
     $p = docsFinishProposal($id, 'accepted', 'proposal.accepted', (int)$actor['id'], '', $db);
@@ -480,4 +498,57 @@ function docsWithdrawProposal(array $actor, int $id, ?PDO $db = null): array
         throw new DocsForbiddenException('Only the author can withdraw a proposal.', 'proposal.not_author');
     }
     return docsFinishProposal($id, 'withdrawn', 'proposal.withdrawn', (int)$actor['id'], '', $db);
+}
+
+// ---------------------------------------------------------------- Reject's Undo toast (VISUAL-SPEC §6.3, §10)
+
+/** Minutes after a rejection during which its reviewer may still undo it or add a note. */
+const DOCS_PROPOSAL_UNDO_MINUTES = 15;
+
+/** A rejected proposal the actor rejected within the undo window; 409 otherwise. */
+function docsRequireOwnRecentRejection(array $actor, int $id, PDO $db): array
+{
+    docsRequireHumanActor($actor);
+    $row = docsFetchProposalRow($id, $db);
+    if ($row === null) {
+        throw new DocsNotFoundException('Proposal not found.', 'proposal.not_found');
+    }
+    if ($row['status'] !== 'rejected' || (int)$row['reviewed_by_user_id'] !== (int)$actor['id']) {
+        throw new DocsConflictException('Only your own rejection can be changed.', 'proposal.not_rejected_by_you');
+    }
+    $cutoff = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('-' . DOCS_PROPOSAL_UNDO_MINUTES . ' minutes')->format('Y-m-d\TH:i:s\Z');
+    if ((string)$row['reviewed_at'] < $cutoff) {
+        throw new DocsConflictException('It is too late to change this rejection.', 'proposal.undo_expired');
+    }
+    return $row;
+}
+
+/**
+ * Undo a rejection: the proposal returns to `pending` (reviewer, note and reviewed_at cleared). Only the human who
+ * rejected it, within DOCS_PROPOSAL_UNDO_MINUTES. One proposal per call. No outbox event: the rejection event
+ * already went out, and agents read the current status from get-proposal.
+ */
+function docsUndoRejectProposal(array $actor, int $id, ?PDO $db = null): array
+{
+    $db = $db ?? docsGetDb();
+    docsRequireOwnRecentRejection($actor, $id, $db);
+    $db->prepare(
+        "UPDATE proposals SET status = 'pending', reviewed_by_user_id = NULL, review_note = '', reviewed_at = NULL, updated_at = :t
+         WHERE id = :id AND status = 'rejected'"
+    )->execute([':t' => docsUtcNow(), ':id' => $id]);
+    return docsGetProposal($id, $db);
+}
+
+/** "Tell {agent} why": set the review_note on the actor's own recent rejection. */
+function docsSetRejectionNote(array $actor, int $id, string $note, ?PDO $db = null): array
+{
+    $db = $db ?? docsGetDb();
+    docsRequireOwnRecentRejection($actor, $id, $db);
+    $note = trim($note);
+    if (mb_strlen($note) > DOCS_PROPOSAL_MAX_RATIONALE) {
+        throw new DocsValidationException('review_note is too long.', 'validation.invalid_review_note');
+    }
+    $db->prepare('UPDATE proposals SET review_note = :n, updated_at = :t WHERE id = :id')
+        ->execute([':n' => $note, ':t' => docsUtcNow(), ':id' => $id]);
+    return docsGetProposal($id, $db);
 }

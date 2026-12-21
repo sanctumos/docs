@@ -72,7 +72,8 @@ export async function fragment(url, fields) {
 }
 
 let toastTimer = null;
-/** One toast at a time. opts.undo = async fn → shows an `Undo` button. */
+/** One toast at a time. opts.undo = async fn → shows an `Undo` button. opts.note = {label, submit(text)} → an
+ * optional one-line field (Reject's "Tell {agent} why", §6.3); focusing it keeps the toast open. */
 export function toast(message, opts = {}) {
   const stack = $('#doc-toasts');
   if (!stack) { return; }
@@ -94,6 +95,31 @@ export function toast(message, opts = {}) {
     u.textContent = 'Undo';
     u.addEventListener('click', () => { close(); opts.undo(); });
     t.appendChild(u);
+  }
+  if (opts.note && typeof opts.note.submit === 'function') {
+    const f = document.createElement('form');
+    f.className = 'doc-toast__note';
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'form-control form-control-sm';
+    inp.maxLength = 280;
+    inp.placeholder = opts.note.label;
+    inp.setAttribute('aria-label', opts.note.label);
+    inp.setAttribute('data-toast-note', '');
+    const send = document.createElement('button');
+    send.type = 'submit';
+    send.className = 'btn btn-outline-secondary btn-sm';
+    send.textContent = 'Send';
+    f.appendChild(inp);
+    f.appendChild(send);
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = inp.value.trim();
+      if (!text) { inp.focus(); return; }
+      close();
+      opts.note.submit(text);
+    });
+    t.appendChild(f);
   }
   const x = document.createElement('button');
   x.type = 'button';

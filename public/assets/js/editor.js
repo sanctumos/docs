@@ -4,7 +4,9 @@
  * (POST /api/render-markdown.php) after 600ms idle; Split stops auto-rendering above 200 KB (`Refresh preview`).
  * Caret-follows-heading only. Helper row = 7 insert-only buttons. Explicit Save (⌘/Ctrl+S) with expected_version;
  * 409 banner (Review changes / Keep mine & save as v{n+1}); local drafts 1s after typing; soft lease (acquire,
- * ~60s heartbeat while typing, release on Done and via sendBeacon on pagehide). Nothing here blocks Save. */
+ * ~60s heartbeat while typing, release on Done and via sendBeacon on pagehide). Nothing here blocks Save.
+ * Edit & Accept (§6.3): with form[data-proposal-id] the proposal is an unsaved draft; `Save & Accept` posts the
+ * reviewed text to /api/accept-proposal.php (expected_version = the live version); `Discard` returns to Proposals. */
 import { $, $$, api, csrfToken, fragment, relTime, setContext, toast } from './common.js';
 import { hydrate } from './hydrate.js';
 import { showConflict } from './drawer.js';
@@ -50,6 +52,9 @@ function init(form) {
   let lastRendered = ta.value;
   let lastFollowed = -1;
   let headings = [];
+  let reviewId = form.getAttribute('data-proposal-id') || '';
+  const reviewBanner = document.getElementById('doc-review-banner');
+  const saveBtn = $('[data-editor-action="save"]', form);
 
   // ---------------------------------------------------------------- save state
   function setState(text, reason) {
@@ -58,7 +63,7 @@ function init(form) {
     if (reason) { saveState.setAttribute('title', reason); } else { saveState.removeAttribute('title'); }
   }
   function computeDirty() {
-    dirty = titleIn.value !== savedTitle || ta.value !== savedBody;
+    dirty = !!reviewId || titleIn.value !== savedTitle || ta.value !== savedBody;
     if (!saving) {
       if (dirty) { setState('Unsaved changes'); } else if (docId) { setState('Saved'); }
     }
@@ -413,7 +418,12 @@ function init(form) {
     const change = (note.value || '').slice(0, 200);
     setState('Saving…');
     let r;
-    if (!docId) {
+    if (reviewId) {
+      r = await api('/api/accept-proposal.php', { method: 'POST', json: {
+        id: Number(reviewId), title, body_md: body, expected_version: expected,
+        change_summary: change || form.getAttribute('data-proposal-summary') || '',
+      } });
+    } else if (!docId) {
       const payload = { title, body_md: body, folder_id: Number(folderId) };
       if (change) { payload.change_summary = change; }
       r = await api('/api/create-document.php', { method: 'POST', json: payload });
@@ -427,11 +437,12 @@ function init(form) {
         setState('⚠ Not saved', 'This document changed while you were editing.');
         await showConflictBanner(Number(n));
       } else {
-        setState('⚠ Not saved', r.error);
+        setState('⚠ Not saved', r.code === 'proposal.not_pending' ? 'This proposal was already decided. Your text is still here.' : r.error);
       }
       return false;
     }
     const doc = r.data.document;
+    if (reviewId) { finishReview(doc); }
     if (!docId) {
       const oldKey = draftKey;
       docId = String(doc.id);
@@ -462,6 +473,38 @@ function init(form) {
     return saving;
   }
   form.addEventListener('submit', (e) => { e.preventDefault(); save(); });
+
+  // ---------------------------------------------------------------- Edit & Accept (§6.3)
+  function finishReview(doc) {
+    const msg = (form.getAttribute('data-proposal-summary') || 'Accepted') + ' as v' + doc.version + '.';
+    const oldKey = draftKey;
+    reviewId = '';
+    form.removeAttribute('data-proposal-id');
+    draftKey = 'doc.draft.' + userId + '.' + docId;
+    form.setAttribute('data-draft-key', draftKey);
+    clearDraft(oldKey);
+    if (reviewBanner) { reviewBanner.hidden = true; }
+    if (saveBtn) { saveBtn.textContent = 'Save'; }
+    const u = new URL(window.location.href);
+    u.searchParams.delete('proposal');
+    history.replaceState(history.state, '', u.pathname + u.search);
+    setContext({ focused_proposal_id: null });
+    toast(msg);
+  }
+  if (reviewBanner) {
+    const discard = $('[data-review-discard]', reviewBanner);
+    if (discard) {
+      discard.addEventListener('click', async () => {
+        clearDraft();
+        reviewId = '';
+        dirty = false;
+        savedTitle = titleIn.value;
+        savedBody = ta.value;
+        await api('/api/release-document-lease.php', { method: 'POST', json: { id: Number(docId) } });
+        window.location.href = '/admin/proposals.php';
+      });
+    }
+  }
   $('[data-conflict-keep]', conflict).addEventListener('click', () => { if (liveVersion !== null) { save({ expected: liveVersion }); } });
   $('[data-conflict-review]', conflict).addEventListener('click', () => showConflict(titleIn.value, ta.value));
 

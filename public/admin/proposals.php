@@ -1,40 +1,42 @@
 <?php
-// Sanctum Docs - Proposals (VISUAL-SPEC §6). Shell stub for P5-1 so the nav is not a 404: header, muted count,
-// the §6.1 empty state and a read-only queue. Accept / Edit & Accept / Reject cards arrive in P5-3.
+// Sanctum Docs - Proposals inbox (VISUAL-SPEC §6): one card at a time, oldest first; `?doc={id}` filters to one
+// document. Accept / Reject call the JSON API from /assets/js/proposals.js; Edit & Accept opens the editor.
+//   GET  ?partial=card&id=N                 one freshly rendered card (HTML; 409 in-place update)
+//   POST action=undo_reject|note → JSON    Reject's Undo toast (Undo, "Tell {agent} why")
+// No bulk anything (§6.4). All HTML lives in public/includes/proposals_ui.php.
 require_once __DIR__ . '/../includes/layout.php';
-require_once __DIR__ . '/../includes/proposals.php';
+require_once __DIR__ . '/../includes/proposals_ui.php';
 
 $user = docsRequirePage();
 $db = docsGetDb();
-$docFilter = isset($_GET['doc']) && ctype_digit((string)$_GET['doc']) ? (int)$_GET['doc'] : null;
-$pending = docsListProposals(['status' => 'pending', 'limit' => 500] + ($docFilter !== null ? ['document_id' => $docFilter] : []), $db);
-$filterDoc = $docFilter !== null ? docsGetDocument($docFilter, true, $db) : null;
 
-docsRenderHeader('Proposals', 'proposals', $user, ['db' => $db, 'context' => ['page' => 'proposals', 'doc_id' => $filterDoc['id'] ?? null]]);
-?>
-<div class="doc-page" style="max-width:860px">
-  <div class="page-header">
-    <div>
-      <h1 class="page-header__title">Proposals</h1>
-      <p class="page-header__subtitle" data-proposals-count><?= count($pending) ?> waiting</p>
-    </div>
-  </div>
-  <?php if ($filterDoc !== null): ?>
-    <p class="doc-muted">Showing proposals for “<?= docsE($filterDoc['title']) ?>” · <a href="/admin/proposals.php">Show all</a></p>
-  <?php endif; ?>
-  <?php if ($pending === []): ?>
-    <p class="doc-empty" data-empty="proposals">No proposals waiting. Agents' suggested edits show up here. <a href="/admin/agents.php">Agents</a></p>
-  <?php else: ?>
-    <ul class="doc-recent" id="doc-proposal-queue">
-      <?php foreach ($pending as $p): ?>
-      <li class="doc-recent__item" data-proposal-id="<?= (int)$p['id'] ?>">
-        <span><?= $p['proposal_type'] === 'replace' ? '⇄ Replace' : '± Patch' ?></span>
-        <a class="doc-recent__title" href="/admin/doc.php?id=<?= (int)$p['document_id'] ?>">→ <?= docsE((string)($p['document_title'] ?? ('Document #' . $p['document_id']))) ?></a>
-        <span class="doc-recent__meta">based on v<?= (int)$p['base_version'] ?> · <?= docsTimeTag($p['created_at']) ?></span>
-      </li>
-      <?php endforeach; ?>
-    </ul>
-    <p class="doc-muted mt-3">Reviewing one card at a time (Accept, Edit &amp; Accept, Reject) arrives with the proposals workspace.</p>
-  <?php endif; ?>
-</div>
-<?php docsRenderFooter();
+if (docsIsPost()) {
+    $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? null);
+    $r = docsProposalsPagePost($user, $_POST, docsVerifyCsrf(is_string($token) ? $token : null), $db);
+    docsPageStatus($r['status']);
+    if (!docsTestMode() && !headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    echo json_encode($r['body'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    return;
+}
+
+if (($_GET['partial'] ?? '') === 'card') {
+    $html = docsProposalCardPartial($user, $_GET, $db);
+    if ($html === null) {
+        docsPageStatus(404);
+        echo '<p class="doc-empty">This proposal is no longer pending.</p>';
+        return;
+    }
+    echo $html;
+    return;
+}
+
+$data = docsProposalsPageData($_GET, $db);
+$first = $data['pending'][0]['id'] ?? null;
+docsRenderHeader('Proposals', 'proposals', $user, [
+    'db' => $db,
+    'context' => ['page' => 'proposals', 'doc_id' => $data['filter_doc']['id'] ?? null, 'focused_proposal_id' => $first],
+]);
+echo docsRenderProposalsPage($data, $user, $db);
+docsRenderFooter(['scripts' => ['/assets/js/proposals.js?v=' . DOCS_UI_ASSET_VERSION]]);
