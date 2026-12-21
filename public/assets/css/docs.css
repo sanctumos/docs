@@ -2291,3 +2291,398 @@ body[data-doc-mode="edit"] .doc-companion-bubble {
         color: inherit;
     }
 }
+
+/* ================================================================== Proposals inbox (§6, P5-3) */
+.doc-proposals-page {
+    max-width: 860px;
+}
+
+.doc-proposals-filter {
+    overflow-wrap: anywhere;
+}
+
+.doc-proposal-queue {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+
+/* Card: 3px --doc-proposal-rail left rail + the type label tell it apart (never colour alone). */
+.doc-proposal {
+    border-left: 3px solid var(--doc-proposal-rail);
+    padding: clamp(12px, 3vw, 20px);
+    min-width: 0;
+    overflow: hidden;
+    transition: max-height 0.2s ease, opacity 0.2s ease;
+}
+
+/* Skins frame cards with a 2px border on every side; the proposal rail stays 3px --doc-proposal-rail (§6.2). */
+html[data-skin-comp] article.doc-proposal {
+    border-left: 3px solid var(--doc-proposal-rail);
+}
+
+.doc-proposal:focus-visible {
+    outline: none;
+    box-shadow: var(--doc-focus-ring);
+}
+
+.doc-proposal[data-collapsing="1"] {
+    opacity: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-top: -1rem;
+    border-width: 0;
+}
+
+.doc-proposal__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    color: var(--doc-text-secondary);
+    font-size: 0.9rem;
+}
+
+.doc-proposal__meta {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.doc-proposal__type {
+    color: var(--doc-text-primary);
+    font-weight: 700;
+}
+
+.doc-proposal__agent {
+    color: var(--doc-text-primary);
+}
+
+.doc-proposal__base {
+    color: var(--doc-text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.doc-proposal__target {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0.35rem 0 0.25rem;
+    overflow-wrap: anywhere;
+}
+
+.doc-proposal__target a {
+    color: var(--doc-link);
+}
+
+.doc-proposal__rationale {
+    margin: 0 0 0.5rem;
+    color: var(--doc-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Stale guard (§6.3): --doc-warn text on the card surface (≥ 4.5:1 in every skin, §13.4). */
+.doc-proposal__stale {
+    margin: 0 0 0.5rem;
+    color: var(--doc-warn);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.doc-proposal__lease {
+    margin: 0 0 0.5rem;
+    color: var(--doc-text-muted);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.doc-proposal__diff {
+    margin: 0.5rem 0 0.75rem;
+    min-width: 0;
+}
+
+.doc-proposal__diff[data-clamped="1"] [data-clamped="1"] {
+    display: none;
+}
+
+.doc-proposal__diff[data-clamped="0"] .doc-diff [data-clamped="1"] {
+    display: block;
+}
+
+.doc-proposal__more {
+    padding-left: 0;
+    color: var(--doc-link);
+}
+
+/* One card at a time: Accept (primary) · Edit & Accept (outline) · Reject (text). Wraps, never overflows. */
+.doc-proposal__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.doc-proposal__actions .btn {
+    min-height: 36px;
+}
+
+.doc-proposal__reject {
+    color: var(--doc-link);
+}
+
+.doc-proposal__error {
+    color: var(--doc-danger);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.doc-proposals-keys {
+    margin: 0.75rem 0 0;
+}
+
+.doc-proposals-decided {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--doc-border-strong);
+    padding-top: 0.75rem;
+}
+
+.doc-proposals-decided > summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--doc-text-secondary);
+}
+
+.doc-proposals-decided__list {
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+}
+
+.doc-proposal-decided {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.5rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--doc-border-subtle);
+    color: var(--doc-text-secondary);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.doc-proposal-decided__status {
+    font-weight: 700;
+    color: var(--doc-text-primary);
+}
+
+.doc-proposal-decided__what {
+    min-width: 0;
+}
+
+.doc-proposal-decided__note {
+    flex-basis: 100%;
+    color: var(--doc-text-muted);
+    font-size: 0.875rem;
+}
+
+/* Edit & Accept banner (§6.3) */
+.doc-banner--review {
+    color: var(--doc-text-primary);
+    border-left: 3px solid var(--doc-proposal-rail);
+}
+
+.doc-banner__inline {
+    padding: 0;
+    vertical-align: baseline;
+    color: var(--doc-link);
+    font-size: inherit;
+}
+
+/* Reject's Undo toast: "Tell {agent} why" (one line). */
+.doc-toast__note {
+    display: flex;
+    gap: 0.35rem;
+    flex-basis: 100%;
+    min-width: 0;
+}
+
+.doc-toast__note .form-control {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+/* ================================================================== Agents (§8, P5-3) */
+.doc-agents-page {
+    max-width: 860px;
+}
+
+.doc-agent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.doc-agent {
+    padding: clamp(12px, 3vw, 20px);
+    min-width: 0;
+}
+
+.doc-agent__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1rem;
+    margin-bottom: 0.75rem;
+    min-width: 0;
+}
+
+.doc-agent__active {
+    margin: 0;
+}
+
+.doc-agent__name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.doc-agent__activity {
+    font-size: 0.875rem;
+    margin-left: auto;
+}
+
+.doc-policy {
+    min-width: 0;
+    margin: 0 0 0.5rem;
+}
+
+.doc-policy__levels {
+    flex-wrap: wrap;
+}
+
+.doc-policy__opt-sentence {
+    display: none;
+}
+
+.doc-policy__sentence {
+    margin: 0.5rem 0 0;
+    color: var(--doc-text-secondary);
+}
+
+.doc-agent__scope {
+    margin: 0.5rem 0;
+}
+
+.doc-agent__scope > summary {
+    list-style: none;
+    cursor: pointer;
+    color: var(--doc-text-secondary);
+    font-weight: 600;
+}
+
+.doc-agent__scope > summary::-webkit-details-marker {
+    display: none;
+}
+
+.doc-agent__scope > summary::after {
+    content: " \25BE";
+}
+
+.doc-agent__scope-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.6rem 0 0.25rem;
+}
+
+.doc-agent__field {
+    max-width: 14rem;
+}
+
+.doc-agent__overrides {
+    margin: 0 0 0.5rem;
+}
+
+.doc-agent__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+/* Below 768px: a vertical radio list with the same labels and sentences (§8). */
+@media (max-width: 767.98px) {
+    .doc-policy__levels {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .doc-policy__levels > .btn.doc-policy__opt {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: left;
+        width: 100%;
+        margin: 0 0 0.4rem !important;
+        padding: 0.55rem 0.75rem 0.55rem 2.25rem;
+        position: relative;
+        border-radius: var(--doc-radius-sm) !important;
+        background: var(--doc-bg-input);
+        color: var(--doc-text-primary);
+        border-color: var(--doc-control-border);
+        white-space: normal;
+    }
+
+    .doc-policy__opt::before {
+        content: "";
+        position: absolute;
+        left: 0.75rem;
+        top: 0.8rem;
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid var(--doc-control-border);
+        border-radius: 50%;
+        background: var(--doc-bg-input);
+    }
+
+    .doc-segmented .btn-check:checked + .btn.doc-policy__opt {
+        background: var(--doc-bg-input);
+        color: var(--doc-text-primary);
+        border-color: var(--doc-accent);
+        box-shadow: inset 3px 0 0 var(--doc-accent);
+    }
+
+    .doc-segmented .btn-check:checked + .doc-policy__opt::before {
+        border-color: var(--doc-accent);
+        background: radial-gradient(circle, var(--doc-accent) 0 45%, var(--doc-bg-input) 50%);
+    }
+
+    .doc-policy__label {
+        font-weight: 700;
+    }
+
+    .doc-policy__opt-sentence {
+        display: block;
+        font-weight: 400;
+        font-size: 0.875rem;
+        color: var(--doc-text-secondary);
+    }
+
+    .doc-policy__sentence {
+        display: none;
+    }
+
+    .doc-agent__activity {
+        margin-left: 0;
+        flex-basis: 100%;
+    }
+
+    .doc-proposals-keys {
+        display: none;
+    }
+}

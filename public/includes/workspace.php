@@ -561,6 +561,7 @@ function docsRenderKeyboardHelp(): string
         'View' => [['E', 'Edit'], ['C', 'Comments'], ['H', 'History']],
         'Edit' => [['⌘/Ctrl S', 'Save'], ['⌘/Ctrl E', 'Next mode'], ['⌘/Ctrl B / I', 'Bold / italic'], ['Tab', 'Two spaces'], ['Esc', 'Leave the text area']],
         'Comments' => [['⌘/Ctrl Enter', 'Post']],
+        'Proposals' => [['J / K', 'Next / previous card'], ['A', 'Accept'], ['E', 'Edit & Accept'], ['R', 'Reject']],
     ];
     $html = '<div class="modal fade" id="doc-keys-modal" tabindex="-1" aria-labelledby="doc-keys-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">'
         . '<div class="modal-header"><h2 class="modal-title h5" id="doc-keys-title">Keyboard shortcuts</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body">';
@@ -789,6 +790,13 @@ function docsRenderDocEditor(?array $doc, string $bodyMd, array $folder, string 
     $uid = (int)$user['id'];
     $title = $isNew ? (string)($opts['title'] ?? '') : (string)$doc['title'];
     $draftKey = 'doc.draft.' . $uid . '.' . ($isNew ? 'new.' . (int)$folder['id'] : (int)$doc['id']);
+    // Edit & Accept (§6.3): the proposal is loaded as an unsaved draft; Save reads `Save & Accept`.
+    $review = !$isNew && is_array($opts['review'] ?? null) ? $opts['review'] : null;
+    if ($review !== null) {
+        $bodyMd = (string)$review['body_md'];
+        $title = $review['title'] !== null ? (string)$review['title'] : $title;
+        $draftKey .= '.p' . (int)$review['id'];
+    }
     $entries = docsContentsEntries($bodyMd);
     $show = docsShowContents($entries);
     $words = preg_match_all('/\S+/u', $bodyMd);
@@ -796,7 +804,10 @@ function docsRenderDocEditor(?array $doc, string $bodyMd, array $folder, string 
     $html = '<form id="doc-editor" class="doc-editor" data-doc-id="' . ($isNew ? '' : (int)$doc['id']) . '" data-version="' . ($isNew ? 0 : (int)$doc['version']) . '"'
         . ' data-folder-id="' . (int)$folder['id'] . '" data-user-id="' . $uid . '" data-mode="' . docsE($mode) . '"'
         . ' data-force-lease="' . (!empty($opts['force']) ? '1' : '0') . '" data-draft-key="' . docsE($draftKey) . '"'
-        . ' data-split-max="' . DOCS_SPLIT_MAX_BYTES . '" novalidate autocomplete="off">' . "\n";
+        . ' data-split-max="' . DOCS_SPLIT_MAX_BYTES . '"'
+        . ($review !== null ? ' data-proposal-id="' . (int)$review['id'] . '" data-proposal-agent="' . docsE($review['agent']) . '" data-proposal-noun="' . docsE($review['noun']) . '"'
+            . ' data-proposal-summary="' . docsE($review['summary']) . '"' : '')
+        . ' novalidate autocomplete="off">' . "\n";
     $html .= docsRenderBreadcrumb($tree, (int)$folder['id'], $isNew ? 'New document' : ($title !== '' ? $title : 'Untitled'));
     $html .= '<div class="doc-editor__head">'
         . '<div class="doc-editor__titlebar">'
@@ -804,13 +815,17 @@ function docsRenderDocEditor(?array $doc, string $bodyMd, array $folder, string 
         . '<input type="text" class="form-control doc-title-input" id="doc-title-input" name="title" value="' . docsE($title) . '" placeholder="Untitled" maxlength="' . DOCS_MAX_TITLE_LENGTH . '"' . ($isNew ? ' autofocus' : '') . '>'
         . '</div>'
         . '<div class="doc-editor__bar">' . docsRenderModeControl($mode)
-        . '<span id="doc-save-state" class="doc-save-state" role="status" aria-live="polite">' . ($isNew ? 'Unsaved changes' : 'Saved') . '</span>'
+        . '<span id="doc-save-state" class="doc-save-state" role="status" aria-live="polite">' . ($isNew || $review !== null ? 'Unsaved changes' : 'Saved') . '</span>'
         . '<div class="doc-editor__actions">'
         . '<label class="visually-hidden" for="doc-change-note">Change note</label>'
         . '<input type="text" class="form-control form-control-sm" id="doc-change-note" name="change_note" maxlength="' . DOCS_CHANGE_NOTE_MAX . '" placeholder="Describe change (optional)">'
         . '<button type="button" class="btn btn-outline-secondary btn-sm" data-editor-action="done">Done</button>'
-        . '<button type="submit" class="btn btn-primary btn-sm" data-editor-action="save" aria-keyshortcuts="Control+S Meta+S" title="Save (⌘/Ctrl+S)">Save</button>'
+        . '<button type="submit" class="btn btn-primary btn-sm" data-editor-action="save" aria-keyshortcuts="Control+S Meta+S" title="Save (⌘/Ctrl+S)">' . ($review !== null ? 'Save &amp; Accept' : 'Save') . '</button>'
         . "</div></div></div>\n";
+    if ($review !== null) {
+        require_once __DIR__ . '/proposals_ui.php';
+        $html .= docsRenderReviewBanner($review);
+    }
     $html .= '<div class="doc-banner doc-banner--conflict" id="doc-conflict-banner" role="alert" hidden>'
         . '<span><span class="doc-warn-glyph" aria-hidden="true">⚠</span> This document changed while you were editing — <span data-conflict-text></span></span>'
         . '<span class="doc-banner__actions"><button type="button" class="btn btn-sm btn-outline-secondary" data-conflict-review>Review changes</button>'

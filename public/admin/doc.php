@@ -2,6 +2,7 @@
 // Sanctum Docs - the document workspace (VISUAL-SPEC §5): View and Edit share this route.
 //   ?id={id}                                  View (trashed: "In Trash · Restore", no Edit)
 //   ?id={id}&mode=write|split|preview         Edit (form#doc-editor); `&force=1` = Edit anyway (takes the lease)
+//   ?id={id}&mode=…&proposal={pid}            Edit & Accept (§6.3): the pending proposal as an unsaved draft, `Save & Accept`
 //   ?new=1&folder={id}&mode=…[&title=…]       Edit a document that does not exist yet; the first Save creates v1
 //   ?id={id}&partial=comments|history|history-diff|conflict-banner|conflict-diff   drawer fragments (HTML)
 //   POST action=restore_revision|move_document (CSRF, PRG with an Undo toast)
@@ -76,6 +77,11 @@ $doc = docsShapeDocument($row);
 $trashed = $doc['trashed_at'] !== null;
 $title = $doc['title'] !== '' ? $doc['title'] : 'Untitled';
 $edit = $mode !== null && !$trashed;
+$review = null;
+if ($edit && isset($_GET['proposal'])) {
+    require_once __DIR__ . '/../includes/proposals_ui.php';
+    $review = docsEditAcceptProposal($_GET['proposal'], $doc['id'], $db);
+}
 $drawer = [
     'doc' => $doc,
     'edit' => $edit,
@@ -87,7 +93,8 @@ docsRenderHeader($title, 'doc', $user, [
     'db' => $db,
     'doc_mode' => $edit ? 'edit' : 'view',
     'folder_id' => $doc['folder_id'],
-    'context' => ['page' => 'doc', 'doc_id' => $doc['id'], 'doc_version' => $doc['version'], 'folder_path' => $doc['folder_path'], 'mode' => $edit ? $mode : 'view'],
+    'context' => ['page' => 'doc', 'doc_id' => $doc['id'], 'doc_version' => $doc['version'], 'folder_path' => $doc['folder_path'], 'mode' => $edit ? $mode : 'view',
+        'focused_proposal_id' => $review['id'] ?? null],
     'back_href' => '/admin/index.php?folder=' . $doc['folder_id'],
     'new_href' => '/admin/doc.php?new=1&folder=' . $doc['folder_id'],
     'drawer' => $drawer,
@@ -96,7 +103,7 @@ docsRenderHeader($title, 'doc', $user, [
 docsRenderWorkspaceOpen($tree, $doc['folder_id'], $trashed ? null : $doc['id']);
 if ($edit) {
     $folder = docsGetFolder($doc['folder_id'], $db) ?? ['id' => $doc['folder_id'], 'directory_path' => (string)$doc['folder_path']];
-    echo docsRenderDocEditor($doc, (string)$row['body_md'], $folder, $mode, $user, $tree, ['force' => ($_GET['force'] ?? '') === '1']);
+    echo docsRenderDocEditor($doc, (string)$row['body_md'], $folder, $mode, $user, $tree, ['force' => ($_GET['force'] ?? '') === '1', 'review' => $review]);
 } else {
     echo docsRenderDocView($doc, (string)$row['body_md'], $user, $tree, $db);
 }

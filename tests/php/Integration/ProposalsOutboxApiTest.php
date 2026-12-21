@@ -262,6 +262,32 @@ final class ProposalsOutboxApiTest extends TestCase
         $this->assertSame("one\nTWO\nthree\n", $a['data']['document']['body_md']);
     }
 
+    /** Edit & Accept (§6.3): body_md + expected_version accept the human's reviewed text, even when stale. */
+    public function testEditAndAcceptThroughApi(): void
+    {
+        $doc = $this->mkDoc();
+        [$k] = $this->agentKey('editor', 'propose');
+        [, $p] = $this->propose($k, $doc['id'], ['proposed_title' => 'Agent title']);
+        $id = $p['data']['proposal']['id'];
+        $this->call($this->key, 'POST', 'update-document', ['id' => $doc['id'], 'body_md' => "moved\n", 'expected_version' => 1]);
+        $this->assertSame('proposal.stale', $this->call($this->key, 'POST', 'accept-proposal', ['id' => $id])[1]['error_object']['code']);
+
+        [$s, $c] = $this->call($this->key, 'POST', 'accept-proposal', ['id' => $id, 'body_md' => "mine\n", 'expected_version' => 1]);
+        $this->assertSame(409, $s);
+        $this->assertSame('document.version_conflict', $c['error_object']['code']);
+        $this->assertSame(2, $c['current_version']);
+
+        [$s, $a] = $this->call($this->key, 'POST', 'accept-proposal', ['id' => $id, 'title' => 'Reviewed', 'body_md' => "mine\n", 'expected_version' => 2, 'change_summary' => "Accepted Editor's replace"]);
+        $this->assertSame(200, $s, json_encode($a));
+        $this->assertSame(3, $a['data']['document']['version']);
+        $this->assertSame('Reviewed', $a['data']['document']['title']);
+        $this->assertSame("mine\n", $a['data']['document']['body_md']);
+        $this->assertSame('accepted', $a['data']['proposal']['status']);
+        [, $audit] = $this->call($this->key, 'GET', 'list-audit-logs', ['action' => 'proposal.accept']);
+        $logs = $audit['data']['logs'] ?? $audit['data']['audit_logs'] ?? [];
+        $this->assertTrue((bool)($logs[0]['details']['edited'] ?? json_decode((string)($logs[0]['details_json'] ?? '{}'), true)['edited'] ?? false));
+    }
+
     public function testOutboxListAndAck(): void
     {
         $doc = $this->mkDoc();
