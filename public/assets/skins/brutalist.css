@@ -1,0 +1,138 @@
+/* Sanctum Docs — Brutalist Signal (Notes/Calendar/Tasks parity). VISUAL-SPEC §13.
+   Concrete gray, zero radius, no shadows (2px border elevation instead, §13.5), signal colours.
+   Display type (Impact / Teko) is scoped to .page-header__title ONLY (§13.5).
+   The article, source, diffs, comments and the drawer use --doc-body-font / --doc-mono at body size and are
+   never uppercase. Fonts: assets/fonts/brutalist.css, loaded only while this skin is active. */
+
+html[data-skin-comp="brutalist"] {
+    /* 13.1 base tokens */
+    --doc-bg-app: #d8d8d6;
+    --doc-bg-surface: #ececea;
+    --doc-bg-soft: #cfcfcf;
+    --doc-bg-elevated: #f2f2f0;
+    --doc-bg-input: #ffffff;
+    --doc-border-subtle: #000000;
+    --doc-border-strong: #000000;
+    --doc-text-primary: #000000;
+    --doc-text-secondary: #111111;
+    --doc-text-muted: #333333;
+    --doc-accent: #000000;
+    --doc-accent-soft: #c8c8c6;
+    --doc-accent-hover: #000000;
+    --doc-on-accent: #ffffff;
+    --doc-shadow-sm: none;
+    --doc-shadow-md: none;
+    --doc-radius: 0;
+    --doc-radius-sm: 0;
+
+    /* 13.2 ported Notes-only tokens. The focus "ring" is an outline: 3px solid #000000, offset 2px. */
+    --doc-control-border: #000000;
+    --doc-focus-ring: none;
+    --doc-focus-outline: 3px solid #000000;
+    --doc-link: #0033cc;
+    --doc-row-selected-bg: #c8c8c6;
+    --doc-mark-bg: #ffe500;
+    --doc-code-bg: #dcdcda;
+    --doc-ok: #006b2e;
+    --doc-warn: #8a3d00;
+    --doc-danger: #b00000;
+    --doc-proposal-rail: #000000;
+    --doc-diff-add-bg: #c9e8d2;
+    --doc-diff-add-fg: #004d21;
+    --doc-diff-del-bg: #f2c9c9;
+    --doc-diff-del-fg: #8f0000;
+    --doc-diff-hunk-bg: var(--doc-code-bg);
+    --doc-diff-hunk-fg: var(--doc-text-muted);
+    --doc-body-font: "IBM Plex Mono", ui-monospace, monospace;
+    --doc-body-size: 1rem;
+    --doc-body-leading: 1.6;
+
+    /* 13.3 Docs-only tokens */
+    --doc-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --doc-source-size: .9375rem;
+    --doc-source-leading: 1.6;
+    --doc-measure: 72ch;
+    --doc-contents-w: 200px;
+    --doc-rail-w: 260px;
+    --doc-strip-w: 44px;
+    --doc-drawer-w: 420px;
+    --doc-bottom-bar-h: 56px;
+}
+
+/* Chrome uses the condensed face; prose does not (see the article rules below). */
+html[data-skin-comp="brutalist"] body {
+    font-family: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    letter-spacing: 0.015em;
+}
+
+/* Display type: page header title only. */
+html[data-skin-comp="brutalist"] .page-header__title {
+    font-family: Impact, Haettenschweiler, "Arial Narrow Bold", "Teko", "Barlow Condensed", sans-serif;
+    font-size: clamp(2.4rem, 6vw, 4.4rem);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    line-height: 0.9;
+}
+
+html[data-skin-comp="brutalist"] .page-header__subtitle {
+    font-family: var(--doc-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0;
+}
+
+html[data-skin-comp="brutalist"] .doc-brand {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+/* Guardrail §13.5: article, source, diffs, comments and drawer at body size, never uppercase. */
+html[data-skin-comp="brutalist"] #doc-view,
+html[data-skin-comp="brutalist"] #doc-preview,
+html[data-skin-comp="brutalist"] #doc-body,
+html[data-skin-comp="brutalist"] .doc-article,
+html[data-skin-comp="brutalist"] .doc-body-sample,
+html[data-skin-comp="brutalist"] .doc-comment,
+html[data-skin-comp="brutalist"] .doc-proposal,
+html[data-skin-comp="brutalist"] .doc-diff,
+html[data-skin-comp="brutalist"] #doc-drawer .offcanvas-body {
+    text-transform: none !important;
+    letter-spacing: 0;
+}
+
+/* Guardrail §13.5: no shadows, so every layer separation carries a 2px strong border. */
+html[data-skin-comp="brutalist"] .doc-card,
+html[data-skin-comp="brutalist"] .card,
+html[data-skin-comp="brutalist"] .doc-proposal,
+html[data-skin-comp="brutalist"] .doc-skin-card,
+html[data-skin-comp="brutalist"] .doc-toast,
+html[data-skin-comp="brutalist"] .modal-content,
+html[data-skin-comp="brutalist"] .offcanvas,
+html[data-skin-comp="brutalist"] .dropdown-menu,
+html[data-skin-comp="brutalist"] .doc-companion-bubble {
+    border: 2px solid var(--doc-border-strong);
+    box-shadow: none;
+}
+
+html[data-skin-comp="brutalist"] .doc-navbar {
+    border-bottom: 2px solid var(--doc-border-strong);
+}
+
+html[data-skin-comp="brutalist"] .btn,
+html[data-skin-comp="brutalist"] .badge,
+html[data-skin-comp="brutalist"] .form-control,
+html[data-skin-comp="brutalist"] .form-select,
+html[data-skin-comp="brutalist"] .nav-tabs .nav-link {
+    border-radius: 0;
+}
+
+html[data-skin-comp="brutalist"] .btn {
+    border-width: 2px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+html[data-skin-comp="brutalist"] .form-control,
+html[data-skin-comp="brutalist"] .form-select {
+    border-width: 2px;
+}

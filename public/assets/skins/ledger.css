@@ -1,0 +1,108 @@
+/* Sanctum Docs — Ledger & Ink (Notes/Calendar/Tasks parity). VISUAL-SPEC §13.
+   Cream paper, editorial serif prose, square corners, muted inks.
+   Black accent: never used for diff or status colour (§13.5).
+   Borders are hairlines below 3:1, so controls use --doc-control-border (§13.4).
+   Fonts: assets/fonts/ledger.css, loaded only while this skin is active. */
+
+html[data-skin-comp="ledger"] {
+    /* 13.1 base tokens */
+    --doc-bg-app: #faf6ef;
+    --doc-bg-surface: #fffdf8;
+    --doc-bg-soft: #f5f0e6;
+    --doc-bg-elevated: #fffdf8;
+    --doc-bg-input: #ffffff;
+    --doc-border-subtle: rgba(26,24,20,.14);
+    --doc-border-strong: rgba(26,24,20,.28);
+    --doc-text-primary: #1a1814;
+    --doc-text-secondary: #3d3830;
+    --doc-text-muted: #6b6458;
+    --doc-accent: #1a1814;
+    --doc-accent-soft: #efe9dc;
+    --doc-accent-hover: #000000;
+    --doc-on-accent: #fffdf8;
+    --doc-shadow-sm: 0 1px 2px rgba(26,24,20,.08), 0 5px 14px rgba(26,24,20,.05);
+    --doc-shadow-md: 0 2px 4px rgba(26,24,20,.1), 0 8px 20px rgba(26,24,20,.06);
+    --doc-radius: 0;
+    --doc-radius-sm: 0;
+
+    /* 13.2 ported Notes-only tokens */
+    --doc-control-border: #8a8173;
+    --doc-focus-ring: 0 0 0 2px #1a1814;
+    --doc-focus-outline: none;
+    --doc-link: #2b4c7e;
+    --doc-row-selected-bg: #efe9dc;
+    --doc-mark-bg: #f1e2a6;
+    --doc-code-bg: #f5f0e6;
+    --doc-ok: #2f5d3a;
+    --doc-warn: #7a5600;
+    --doc-danger: #9b1c1c;
+    --doc-proposal-rail: #2b4c7e;
+    --doc-diff-add-bg: #e9efe1;
+    --doc-diff-add-fg: #2f5d3a;
+    --doc-diff-del-bg: #f5e4e1;
+    --doc-diff-del-fg: #8a1a1a;
+    --doc-diff-hunk-bg: var(--doc-code-bg);
+    --doc-diff-hunk-fg: var(--doc-text-muted);
+    --doc-body-font: "Crimson Pro", Georgia, serif;
+    --doc-body-size: 1.1875rem;
+    --doc-body-leading: 1.6;
+
+    /* 13.3 Docs-only tokens */
+    --doc-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --doc-source-size: .9375rem;
+    --doc-source-leading: 1.6;
+    --doc-measure: 72ch;
+    --doc-contents-w: 200px;
+    --doc-rail-w: 260px;
+    --doc-strip-w: 44px;
+    --doc-drawer-w: 420px;
+    --doc-bottom-bar-h: 56px;
+}
+
+html[data-skin-comp="ledger"] body {
+    font-family: "Crimson Pro", Georgia, "Times New Roman", serif;
+    font-size: 1.05rem;
+}
+
+html[data-skin-comp="ledger"] .page-header__title,
+html[data-skin-comp="ledger"] .doc-brand,
+html[data-skin-comp="ledger"] .doc-login__brand {
+    font-family: "Crimson Pro", Georgia, serif;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+html[data-skin-comp="ledger"] .page-header__title {
+    font-size: clamp(1.75rem, 4vw, 2.4rem);
+}
+
+html[data-skin-comp="ledger"] .page-header__subtitle {
+    font-style: italic;
+    color: var(--doc-text-secondary);
+}
+
+/* Ruled-ledger feel: double rule under the nav, square everything. */
+html[data-skin-comp="ledger"] .doc-navbar {
+    border-bottom: 3px double var(--doc-border-strong);
+}
+
+html[data-skin-comp="ledger"] .doc-navbar .nav-link.active {
+    border-bottom-color: var(--doc-accent);
+}
+
+html[data-skin-comp="ledger"] .btn,
+html[data-skin-comp="ledger"] .badge,
+html[data-skin-comp="ledger"] .form-control,
+html[data-skin-comp="ledger"] .form-select,
+html[data-skin-comp="ledger"] .nav-tabs .nav-link {
+    border-radius: 0;
+}
+
+html[data-skin-comp="ledger"] .doc-nav-badge {
+    border-radius: 999px;
+}
+
+html[data-skin-comp="ledger"] .doc-section-title {
+    border-bottom: 1px solid var(--doc-border-subtle);
+    padding-bottom: 0.35rem;
+}
