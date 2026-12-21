@@ -14,7 +14,8 @@
 //
 // Options for docsRenderMarkdown():
 //   mode          'public' (default; any unknown value is treated as public) | 'admin'
-//   share_token   rewrite /api/get-asset.php?id=N to /api/get-asset.php?id=N&token=<token>
+//   share_token   public mode only: rewrite /api/get-asset.php?id=N to /share.php?token=<token>&asset=N (§11.2).
+//                 Ignored in admin mode, which always emits /api/get-asset.php?id=N.
 //   breaks        true (default): a single newline inside a paragraph is a <br>. false: CommonMark soft breaks.
 //   id_prefix     prefix for heading ids (and for #anchor links). Default ''.
 //   collect_toc   true: prepend a <nav class="doc-toc"> built from docsExtractMarkdownToc().
@@ -77,7 +78,7 @@ function docsMdIsBlank(string $line): bool
  * Allow-list URL sanitizer. Returns the (unescaped) URL to emit, or null when it must not be linked.
  *
  * Allowed: http(s)://host…, mailto: (links only), #anchor, relative paths without a scheme (incl.
- * /api/get-asset.php?id=N, rewritten to carry $shareToken when one is given). Everything else
+ * attachment references, rewritten to the share-scoped URL when $shareToken is given). Everything else
  * (javascript:, vbscript:, data:, file:, protocol-relative //host, control characters…) is rejected.
  */
 function docsSanitizeMarkdownUrl(string $url, bool $isImage = false, ?string $shareToken = null): ?string
@@ -113,14 +114,28 @@ function docsSanitizeMarkdownUrl(string $url, bool $isImage = false, ?string $sh
     if (str_contains($head, ':') || str_contains($url, '\\')) {
         return null;
     }
-    if (preg_match('~^/api/get-asset\.php\?id=(\d{1,18})(?:[&#].*)?$~', $url, $m) === 1) {
-        $asset = '/api/get-asset.php?id=' . (int)$m[1];
+    $assetId = docsMdAssetIdFromUrl($url);
+    if ($assetId !== null) {
         if ($shareToken !== null && preg_match('/^[A-Za-z0-9_-]{1,128}$/', $shareToken) === 1) {
-            $asset .= '&token=' . $shareToken;
+            return '/share.php?token=' . $shareToken . '&asset=' . $assetId; // public share scope (§11.2)
         }
-        return $asset;
+        return '/api/get-asset.php?id=' . $assetId; // admin: ACL-gated, never carries a token
     }
     return $url;
+}
+
+/**
+ * Attachment id when $url is an attachment reference: the admin form /api/get-asset.php?id=N or the public
+ * share form /share.php?token=…&asset=N (any token: a body copied from a share page still resolves).
+ */
+function docsMdAssetIdFromUrl(string $url): ?int
+{
+    if (preg_match('~^/api/get-asset\.php\?id=(\d{1,18})(?:[&#].*)?$~', $url, $m) === 1
+        || preg_match('~^/?share\.php\?token=[A-Za-z0-9_-]{1,128}&(?:amp;)?asset=(\d{1,18})(?:[&#].*)?$~', $url, $m) === 1) {
+        $id = (int)$m[1];
+        return $id > 0 ? $id : null;
+    }
+    return null;
 }
 
 function docsMdIsExternalUrl(string $url): bool
@@ -194,7 +209,7 @@ function docsMdContext(array $opts): stdClass
     $ctx = new stdClass();
     $ctx->admin = ($opts['mode'] ?? 'public') === 'admin';
     $token = $opts['share_token'] ?? null;
-    $ctx->token = is_string($token) && $token !== '' ? $token : null;
+    $ctx->token = !$ctx->admin && is_string($token) && $token !== '' ? $token : null;
     $ctx->breaks = !array_key_exists('breaks', $opts) || (bool)$opts['breaks'];
     $prefix = (string)($opts['id_prefix'] ?? '');
     $ctx->idPrefix = preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,31}$/', $prefix) === 1 ? $prefix : '';
