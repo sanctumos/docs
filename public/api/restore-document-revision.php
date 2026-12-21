@@ -5,9 +5,9 @@ docsSendSecurityHeaders(true);
 try {
     docsRequireMethod('POST');
     $actor = docsRequireApiAuth();
-    docsRequireCanonicalWrite($actor);
     $in = docsRequestInput();
     $id = docsApiId($in);
+    docsRequireCanonicalWriteIn($actor, [docsDocumentFolderId($id)]);
     $version = docsApiId($in, 'version');
     $expected = isset($in['expected_version']) && is_numeric($in['expected_version']) ? (int)$in['expected_version'] : null;
     $doc = docsRestoreRevision($id, $version, $actor['id'], $expected);

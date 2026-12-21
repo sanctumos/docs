@@ -5,9 +5,10 @@ docsSendSecurityHeaders(true);
 try {
     docsRequireMethod('POST');
     $actor = docsRequireApiAuth();
-    docsRequireCanonicalWrite($actor);
     $in = docsRequestInput();
-    $doc = docsRestoreDocument(docsApiId($in));
+    $id = docsApiId($in);
+    docsRequireCanonicalWriteIn($actor, [docsDocumentFolderId($id)]);
+    $doc = docsRestoreDocument($id);
     docsAuditLog($actor['id'], 'document.restore', 'document', $doc['id'], ['slug' => $doc['slug'], 'version' => $doc['version']]);
     docsApiSuccess(['document' => $doc]);
 } catch (Throwable $e) {
