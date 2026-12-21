@@ -5,9 +5,11 @@ docsSendSecurityHeaders(true);
 try {
     docsRequireMethod('POST');
     $actor = docsRequireApiAuth();
-    docsRequireCommentWrite($actor);
     $in = docsRequestInput();
-    $comment = docsSetCommentResolved(docsApiId($in), true);
+    $id = docsApiId($in);
+    $row = docsRequireCommentRow($id, docsGetDb());
+    docsRequireCommentWrite($actor, null, docsDocumentFolderId((int)$row['document_id']));
+    $comment = docsSetCommentResolved($id, true);
     docsAuditLog($actor['id'], 'comment.resolve', 'document_comment', $comment['id'], ['document_id' => $comment['document_id']]);
     docsApiSuccess(['comment' => $comment]);
 } catch (Throwable $e) {

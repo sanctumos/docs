@@ -145,6 +145,20 @@ final class CommentsTest extends TestCase
         $this->assertTrue(docsCanComment(['id' => $this->uid, 'account_type' => 'human'], $this->db));
     }
 
+    public function testFolderOverrideBeatsGlobalCommentPolicy(): void
+    {
+        $agent = docsCreateUser(['username' => 'bot2', 'email' => 'bot2@example.com', 'password' => 'password-123', 'account_type' => 'agent'], $this->db);
+        $u = ['id' => $agent['id'], 'account_type' => 'agent'];
+        $folderId = (int)$this->doc['folder_id'];
+        docsSetAgentPolicy($agent['id'], $folderId, 'read_only', $this->db);
+        $this->assertTrue(docsCanComment($u, $this->db));
+        $this->assertFalse(docsCanComment($u, $this->db, $folderId));
+        docsSetAgentPolicy($agent['id'], null, 'read_only', $this->db);
+        docsSetAgentPolicy($agent['id'], $folderId, 'propose', $this->db);
+        $this->assertFalse(docsCanComment($u, $this->db));
+        $this->assertTrue(docsCanComment($u, $this->db, $folderId));
+    }
+
     public function testCommentsNeverTouchBodyOrFts(): void
     {
         docsCreateComment($this->doc['id'], 'zyxwvut-commentonly', $this->uid, $this->db);

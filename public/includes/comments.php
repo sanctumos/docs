@@ -6,18 +6,21 @@ require_once __DIR__ . '/markdown_render.php';
 
 const DOCS_MAX_COMMENT_LENGTH = 20000;
 
-/** Humans may comment; agents need propose or full_manage (missing policy = propose). */
-function docsCanComment(array $user, ?PDO $db = null): bool
+/**
+ * Humans may comment; agents need propose or full_manage.
+ * Folder override beats the global policy; missing policy = propose.
+ */
+function docsCanComment(array $user, ?PDO $db = null, ?int $folderId = null): bool
 {
     if (($user['account_type'] ?? 'human') !== 'agent') {
         return true;
     }
-    return docsAgentPolicyLevel((int)$user['id'], $db) !== 'read_only';
+    return docsResolveAgentPolicyLevel((int)$user['id'], $folderId, $db) !== 'read_only';
 }
 
-function docsRequireCommentWrite(array $user, ?PDO $db = null): void
+function docsRequireCommentWrite(array $user, ?PDO $db = null, ?int $folderId = null): void
 {
-    if (!docsCanComment($user, $db)) {
+    if (!docsCanComment($user, $db, $folderId)) {
         throw new DocsForbiddenException('Your agent policy does not allow commenting.', 'policy.comment_denied');
     }
 }

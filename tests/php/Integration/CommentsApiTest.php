@@ -219,6 +219,22 @@ final class CommentsApiTest extends TestCase
         $this->assertSame(200, $this->call($propose, 'POST', 'delete-document-comment', ['id' => $agentComment])[0]);
         // anyone with comment rights may resolve
         $this->assertSame(200, $this->call($propose, 'POST', 'resolve-document-comment', ['id' => $humanId])[0]);
+
+        [$s, $folder] = $this->call($this->key, 'POST', 'create-folder', ['name' => 'Locked']);
+        $this->assertSame(201, $s, json_encode($folder));
+        $fid = $folder['data']['folder']['id'];
+        [$s, $doc] = $this->call($this->key, 'POST', 'create-document', ['title' => 'In locked', 'folder_id' => $fid]);
+        $this->assertSame(201, $s, json_encode($doc));
+        $lockedDoc = $doc['data']['document']['id'];
+        [$s, $bot] = $this->call($this->key, 'POST', 'create-user', ['username' => 'bot5', 'email' => 'bot5@example.com', 'password' => 'password-123', 'account_type' => 'agent']);
+        $this->assertSame(201, $s, json_encode($bot));
+        $botId = $bot['data']['user']['id'];
+        [$s] = $this->call($this->key, 'POST', 'set-agent-policy', ['agent_user_id' => $botId, 'folder_id' => $fid, 'level' => 'read_only']);
+        $this->assertSame(200, $s);
+        [$s, $k] = $this->call($this->key, 'POST', 'create-api-key', ['name' => 'ak5', 'user_id' => $botId]);
+        $botKey = $k['data']['api_key']['api_key'];
+        $this->assertSame(403, $this->call($botKey, 'POST', 'create-document-comment', ['document_id' => $lockedDoc, 'body_md' => 'no'])[0]);
+        $this->assertSame(201, $this->call($botKey, 'POST', 'create-document-comment', ['document_id' => $id, 'body_md' => 'yes'])[0]);
     }
 
     public function testCommentsNotSearchableAndBodyUntouched(): void
