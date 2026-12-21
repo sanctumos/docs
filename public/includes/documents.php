@@ -5,6 +5,7 @@ require_once __DIR__ . '/api_auth.php';
 require_once __DIR__ . '/agent_policies.php';
 require_once __DIR__ . '/folders.php';
 require_once __DIR__ . '/revisions.php';
+require_once __DIR__ . '/outbox.php';
 
 const DOCS_LEASE_TTL_SECONDS = 300;
 const DOCS_MAX_TITLE_LENGTH = 300;
@@ -250,6 +251,7 @@ function docsCreateDocument(array $data, int $userId, ?PDO $db = null): array
         $doc = docsRequireDocument($id, true, $db);
         docsCreateRevision($doc + ['body_md' => $body], (string)($data['change_summary'] ?? 'Created'), $userId, $db);
         docsFtsSync($id, $db);
+        docsEmitDocumentEvent($db, 'document.created', $doc, $userId);
         $db->commit();
     } catch (Throwable $e) {
         $db->rollBack();
@@ -299,6 +301,7 @@ function docsUpdateDocument(int $id, array $data, int $userId, ?PDO $db = null):
         $new = docsRequireDocument($id, true, $db);
         docsCreateRevision($new + ['body_md' => $body], (string)($data['change_summary'] ?? ''), $userId, $db);
         docsFtsSync($id, $db);
+        docsEmitDocumentEvent($db, 'document.updated', $new, $userId);
         $db->commit();
     } catch (Throwable $e) {
         if ($db->inTransaction()) {
@@ -342,20 +345,22 @@ function docsListDocuments(array $filters = [], ?PDO $db = null): array
 }
 
 /** Soft delete: set trashed_at, clear any lease, drop from FTS. */
-function docsTrashDocument(int $id, ?PDO $db = null): array
+function docsTrashDocument(int $id, ?PDO $db = null, ?int $actorId = null): array
 {
     $db = $db ?? docsGetDb();
     docsRequireDocument($id, false, $db);
     $db->prepare('UPDATE documents SET trashed_at = :t, locked_by = NULL, lock_expires_at = NULL WHERE id = :id')
         ->execute([':t' => docsUtcNow(), ':id' => $id]);
     docsFtsSync($id, $db);
-    return docsRequireDocument($id, true, $db);
+    $doc = docsRequireDocument($id, true, $db);
+    docsEmitDocumentEvent($db, 'document.trashed', $doc, $actorId);
+    return $doc;
 }
 
 /**
  * Clear trashed_at. If a live document already uses the slug, append -2, -3, ... Version is unchanged.
  */
-function docsRestoreDocument(int $id, ?PDO $db = null): array
+function docsRestoreDocument(int $id, ?PDO $db = null, ?int $actorId = null): array
 {
     $db = $db ?? docsGetDb();
     $doc = docsRequireDocument($id, true, $db);
@@ -377,7 +382,9 @@ function docsRestoreDocument(int $id, ?PDO $db = null): array
     }
     $db->prepare('UPDATE documents SET trashed_at = NULL, slug = :s WHERE id = :id')->execute([':s' => $slug, ':id' => $id]);
     docsFtsSync($id, $db);
-    return docsRequireDocument($id, false, $db);
+    $restored = docsRequireDocument($id, false, $db);
+    docsEmitDocumentEvent($db, 'document.restored', $restored, $actorId);
+    return $restored;
 }
 
 // ---------------------------------------------------------------- soft lease
