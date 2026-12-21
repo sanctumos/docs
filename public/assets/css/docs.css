@@ -1,0 +1,1405 @@
+/*
+ * Sanctum Docs — shared structural styles (ported from Sanctum Notes' notes.css, --note-* -> --doc-*).
+ * Contract: docs/VISUAL-SPEC.md. This file consumes ONLY --doc-* tokens declared by assets/skins/<slug>.css
+ * (no hard-coded colours). Breakpoints are mobile-first (Bootstrap 5):
+ * <768 (base) · 768–991 · 992–1199 · 1200–1399 · ≥1400.
+ */
+
+/* ------------------------------------------------------------------ geometry + Bootstrap bridge */
+html[data-skin-comp] {
+    --doc-nav-h: 56px;
+    --doc-header-h-mobile: 48px;
+    --doc-bubble-size: 56px;
+    --doc-rail-sheet-w: 280px;
+
+    --bs-body-bg: var(--doc-bg-app);
+    --bs-body-color: var(--doc-text-primary);
+    --bs-secondary-color: var(--doc-text-muted);
+    --bs-tertiary-bg: var(--doc-bg-soft);
+    --bs-border-color: var(--doc-border-subtle);
+    --bs-border-radius: var(--doc-radius-sm);
+    --bs-border-radius-lg: var(--doc-radius);
+    --bs-link-color: var(--doc-link);
+    --bs-link-hover-color: var(--doc-link);
+    --bs-emphasis-color: var(--doc-text-primary);
+    --bs-heading-color: var(--doc-text-primary);
+    --bs-code-color: var(--doc-text-primary);
+    --bs-highlight-bg: var(--doc-mark-bg);
+    --bs-highlight-color: var(--doc-text-primary);
+    --bs-offcanvas-bg: var(--doc-bg-elevated);
+    --bs-modal-bg: var(--doc-bg-elevated);
+}
+
+/* ------------------------------------------------------------------ zero horizontal overflow (§3.1) */
+html,
+body {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+body.doc-app {
+    background: var(--doc-bg-app);
+    color: var(--doc-text-primary);
+    min-height: 100vh;
+    /* room for the mobile bottom bar (§4.5) */
+    padding-bottom: calc(var(--doc-bottom-bar-h) + env(safe-area-inset-bottom));
+}
+
+body.doc-app--no-bottom-bar {
+    padding-bottom: 0;
+}
+
+img,
+svg,
+video,
+iframe {
+    max-width: 100%;
+    height: auto;
+}
+
+pre {
+    max-width: 100%;
+    overflow-x: auto;
+    font-family: var(--doc-mono);
+    font-size: 0.875rem;
+    background: var(--doc-code-bg);
+    color: var(--doc-text-primary);
+    padding: 0.75rem 1rem;
+    border-radius: var(--doc-radius-sm);
+}
+
+code,
+kbd,
+samp {
+    font-family: var(--doc-mono);
+}
+
+mark {
+    background: var(--doc-mark-bg);
+    color: var(--doc-text-primary);
+    padding: 0 0.1em;
+}
+
+a,
+a:hover {
+    color: var(--doc-link);
+}
+
+.doc-skip-link {
+    position: absolute;
+    left: 0.5rem;
+    top: 0.5rem;
+    z-index: 2000;
+    padding: 0.4rem 0.75rem;
+    background: var(--doc-bg-elevated);
+    color: var(--doc-text-primary);
+    border: 2px solid var(--doc-control-border);
+}
+
+/* Focus: ring (box-shadow) for most skins; brutalist uses a 3px outline with a 2px offset. */
+:where(.doc-app) :focus-visible {
+    outline: var(--doc-focus-outline, none);
+    outline-offset: 2px;
+    box-shadow: var(--doc-focus-ring);
+}
+
+.text-muted,
+.doc-muted {
+    color: var(--doc-text-muted) !important;
+}
+
+.doc-wrap {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.doc-ellipsis {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+/* ------------------------------------------------------------------ Bootstrap components */
+.btn-primary {
+    --bs-btn-bg: var(--doc-accent);
+    --bs-btn-border-color: var(--doc-accent);
+    --bs-btn-color: var(--doc-on-accent);
+    --bs-btn-hover-bg: var(--doc-accent-hover);
+    --bs-btn-hover-border-color: var(--doc-accent-hover);
+    --bs-btn-hover-color: var(--doc-on-accent);
+    --bs-btn-active-bg: var(--doc-accent-hover);
+    --bs-btn-active-border-color: var(--doc-accent-hover);
+    --bs-btn-active-color: var(--doc-on-accent);
+    --bs-btn-disabled-bg: var(--doc-accent);
+    --bs-btn-disabled-border-color: var(--doc-accent);
+    --bs-btn-disabled-color: var(--doc-on-accent);
+    --bs-btn-focus-box-shadow: var(--doc-focus-ring);
+}
+
+.btn-outline-primary,
+.btn-outline,
+.btn-outline-secondary {
+    --bs-btn-color: var(--doc-text-primary);
+    --bs-btn-border-color: var(--doc-control-border);
+    --bs-btn-bg: transparent;
+    --bs-btn-hover-bg: var(--doc-accent-soft);
+    --bs-btn-hover-color: var(--doc-text-primary);
+    --bs-btn-hover-border-color: var(--doc-control-border);
+    --bs-btn-active-bg: var(--doc-accent-soft);
+    --bs-btn-active-color: var(--doc-text-primary);
+    --bs-btn-active-border-color: var(--doc-control-border);
+    --bs-btn-disabled-color: var(--doc-text-muted);
+    --bs-btn-disabled-border-color: var(--doc-control-border);
+    --bs-btn-focus-box-shadow: var(--doc-focus-ring);
+}
+
+.btn-link {
+    --bs-btn-color: var(--doc-text-secondary);
+    --bs-btn-hover-color: var(--doc-text-primary);
+    --bs-btn-active-color: var(--doc-text-primary);
+    --bs-btn-disabled-color: var(--doc-text-muted);
+}
+
+.btn-link.doc-danger-link {
+    --bs-btn-color: var(--doc-danger);
+    --bs-btn-hover-color: var(--doc-danger);
+    --bs-btn-active-color: var(--doc-danger);
+}
+
+.btn-danger {
+    --bs-btn-bg: var(--doc-danger);
+    --bs-btn-border-color: var(--doc-danger);
+    --bs-btn-color: var(--doc-on-accent);
+    --bs-btn-hover-bg: var(--doc-danger);
+    --bs-btn-hover-border-color: var(--doc-danger);
+    --bs-btn-hover-color: var(--doc-on-accent);
+    --bs-btn-active-bg: var(--doc-danger);
+    --bs-btn-active-border-color: var(--doc-danger);
+    --bs-btn-active-color: var(--doc-on-accent);
+}
+
+.form-control,
+.form-select {
+    background-color: var(--doc-bg-input);
+    color: var(--doc-text-primary);
+    border-color: var(--doc-control-border);
+    border-radius: var(--doc-radius-sm);
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: var(--doc-bg-input);
+    color: var(--doc-text-primary);
+    border-color: var(--doc-control-border);
+    box-shadow: var(--doc-focus-ring);
+}
+
+.form-control::placeholder {
+    color: var(--doc-text-muted);
+}
+
+.form-check-input {
+    background-color: var(--doc-bg-input);
+    border-color: var(--doc-control-border);
+}
+
+.form-check-input:checked {
+    background-color: var(--doc-accent);
+    border-color: var(--doc-accent);
+}
+
+.form-label,
+.form-text {
+    color: var(--doc-text-secondary);
+}
+
+.invalid-feedback,
+.doc-field-error {
+    color: var(--doc-danger);
+}
+
+.form-control.is-invalid {
+    border-color: var(--doc-danger);
+}
+
+.alert.doc-alert {
+    background: var(--doc-bg-surface);
+    color: var(--doc-text-primary);
+    border: 1px solid var(--doc-control-border);
+    border-left: 4px solid var(--doc-control-border);
+    border-radius: var(--doc-radius-sm);
+    overflow-wrap: anywhere;
+}
+
+.alert-success.doc-alert { border-left-color: var(--doc-ok); }
+.alert-warning.doc-alert { border-left-color: var(--doc-warn); }
+.alert-danger.doc-alert { border-left-color: var(--doc-danger); }
+
+.dropdown-menu {
+    --bs-dropdown-bg: var(--doc-bg-elevated);
+    --bs-dropdown-color: var(--doc-text-primary);
+    --bs-dropdown-link-color: var(--doc-text-primary);
+    --bs-dropdown-link-hover-bg: var(--doc-accent-soft);
+    --bs-dropdown-link-hover-color: var(--doc-text-primary);
+    --bs-dropdown-link-active-bg: var(--doc-accent-soft);
+    --bs-dropdown-link-active-color: var(--doc-text-primary);
+    --bs-dropdown-border-color: var(--doc-control-border);
+    --bs-dropdown-header-color: var(--doc-text-muted);
+}
+
+.table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--doc-text-primary);
+    --bs-table-border-color: var(--doc-border-subtle);
+    --bs-table-hover-bg: var(--doc-accent-soft);
+    --bs-table-hover-color: var(--doc-text-primary);
+}
+
+.modal-content {
+    background: var(--doc-bg-elevated);
+    color: var(--doc-text-primary);
+    border-radius: var(--doc-radius);
+}
+
+.offcanvas {
+    --bs-offcanvas-bg: var(--doc-bg-elevated);
+    --bs-offcanvas-color: var(--doc-text-primary);
+}
+
+.breadcrumb {
+    --bs-breadcrumb-divider-color: var(--doc-text-muted);
+    --bs-breadcrumb-item-active-color: var(--doc-text-secondary);
+}
+
+/* ------------------------------------------------------------------ top navbar (§2.4) */
+.doc-navbar {
+    background: var(--doc-bg-surface);
+    border-bottom: 1px solid var(--doc-border-strong);
+    min-height: var(--doc-header-h-mobile);
+    height: var(--doc-header-h-mobile);
+    padding-top: 0;
+    padding-bottom: 0;
+    --bs-navbar-color: var(--doc-text-secondary);
+    --bs-navbar-hover-color: var(--doc-text-primary);
+    --bs-navbar-active-color: var(--doc-text-primary);
+    --bs-navbar-brand-color: var(--doc-text-primary);
+    --bs-navbar-brand-hover-color: var(--doc-text-primary);
+}
+
+.doc-navbar .container-fluid {
+    flex-wrap: nowrap;
+    min-width: 0;
+    gap: 0.5rem;
+}
+
+.doc-navbar .nav-link {
+    font-weight: 600;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+}
+
+.doc-navbar .nav-link.active {
+    color: var(--doc-text-primary);
+    border-bottom-color: var(--doc-accent);
+}
+
+.doc-brand {
+    font-weight: 700;
+    white-space: nowrap;
+    margin-right: 0;
+}
+
+.doc-brand__mark {
+    color: var(--doc-accent);
+}
+
+/* < 768px: a 48px header with the glyph and page title only (§2.4). */
+.doc-brand__name {
+    display: none;
+}
+
+.doc-navbar__title {
+    flex: 1 1 auto;
+    font-weight: 600;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--doc-text-primary);
+}
+
+.doc-navbar__nav {
+    display: none;
+}
+
+.doc-search-btn {
+    white-space: nowrap;
+    margin: 0 auto;
+}
+
+.doc-kbd {
+    background: var(--doc-code-bg);
+    color: var(--doc-text-secondary);
+    border: 1px solid var(--doc-border-subtle);
+    font-size: 0.75em;
+    padding: 0.05em 0.35em;
+    border-radius: var(--doc-radius-sm);
+}
+
+.doc-nav-badge {
+    background: var(--doc-accent);
+    color: var(--doc-on-accent);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.72rem;
+    vertical-align: 0.1em;
+}
+
+.doc-nav-badge[hidden] {
+    display: none !important;
+}
+
+.doc-user-menu {
+    max-width: 14rem;
+    background: transparent;
+    border: 0;
+}
+
+.doc-user-menu__meta {
+    color: var(--doc-text-muted);
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ page chrome */
+.doc-main {
+    min-width: 0;
+}
+
+.doc-page {
+    width: 100%;
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 1rem clamp(16px, 4vw, 48px) 2rem;
+    min-width: 0;
+}
+
+.doc-flashes {
+    padding-bottom: 0;
+}
+
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0.5rem 0 1rem;
+}
+
+.page-header > * {
+    min-width: 0;
+}
+
+.page-header__title {
+    margin: 0;
+    font-size: clamp(1.5rem, 3.5vw, 2rem);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.page-header__subtitle {
+    margin: 0.25rem 0 0;
+    color: var(--doc-text-muted);
+}
+
+.page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.doc-breadcrumb {
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.doc-card {
+    background: var(--doc-bg-surface);
+    color: var(--doc-text-primary);
+    border: 1px solid var(--doc-border-strong);
+    border-radius: var(--doc-radius);
+    box-shadow: var(--doc-shadow-sm);
+    min-width: 0;
+}
+
+.doc-card__body {
+    padding: clamp(14px, 3vw, 24px);
+}
+
+.doc-section {
+    margin-bottom: 1.75rem;
+    min-width: 0;
+}
+
+.doc-section-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin: 0 0 0.75rem;
+}
+
+.doc-empty {
+    color: var(--doc-text-muted);
+    margin: 0;
+}
+
+/* Settings tab bar (§9): real links, wraps rather than overflowing. */
+.doc-settings-tabs {
+    --bs-nav-tabs-border-color: var(--doc-border-strong);
+    --bs-nav-tabs-link-active-bg: var(--doc-bg-surface);
+    --bs-nav-tabs-link-active-color: var(--doc-text-primary);
+    --bs-nav-tabs-link-active-border-color: var(--doc-control-border) var(--doc-control-border) var(--doc-bg-surface);
+    --bs-nav-link-color: var(--doc-text-secondary);
+    --bs-nav-link-hover-color: var(--doc-text-primary);
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.doc-settings-tabs .nav-link {
+    white-space: nowrap;
+}
+
+.doc-settings-tabs .nav-link.active {
+    font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ tables (folder page, trash, settings) */
+.doc-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.doc-table {
+    margin-bottom: 0;
+    table-layout: fixed;
+    width: 100%;
+}
+
+.doc-table td,
+.doc-table th {
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+}
+
+.doc-table th {
+    color: var(--doc-text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.doc-table .doc-col-num {
+    width: 3rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.doc-table .doc-col-date {
+    width: 8.5rem;
+    color: var(--doc-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.doc-table .doc-col-by {
+    width: 10rem;
+}
+
+.doc-table .doc-col-actions {
+    width: 13rem;
+    text-align: right;
+}
+
+/* < 768px: Title keeps the room; By and secondary columns drop, actions wrap under each other. */
+@media (max-width: 767.98px) {
+    .doc-table .doc-col-by,
+    .doc-table .doc-col-hide-sm {
+        display: none;
+    }
+
+    .doc-table .doc-col-date {
+        width: 5.75rem;
+        font-size: 0.8rem;
+    }
+
+    .doc-table .doc-col-num {
+        width: 2.25rem;
+    }
+
+    .doc-table .doc-col-actions {
+        width: 7.5rem;
+    }
+
+    .doc-table .doc-col-actions .doc-inline-form,
+    .doc-table .doc-col-actions > .btn {
+        display: block;
+        margin-bottom: 0.25rem;
+    }
+}
+
+.doc-table__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--doc-text-primary);
+}
+
+.doc-table__title:hover {
+    color: var(--doc-text-primary);
+    text-decoration: underline;
+}
+
+.doc-table__title > span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.doc-glyph {
+    flex: none;
+    color: var(--doc-text-muted);
+}
+
+.doc-path {
+    color: var(--doc-text-muted);
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+.doc-agent-chip {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0 0.45rem;
+    border: 1px solid var(--doc-control-border);
+    border-radius: 999px;
+    color: var(--doc-text-secondary);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    vertical-align: 0.05em;
+    white-space: nowrap;
+}
+
+/* Recently updated (§4.4) */
+.doc-recent {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.doc-recent__item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.75rem;
+    align-items: baseline;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--doc-border-subtle);
+    min-width: 0;
+}
+
+.doc-recent__item:last-child {
+    border-bottom: 0;
+}
+
+.doc-recent__title {
+    font-weight: 600;
+    color: var(--doc-text-primary);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.doc-recent__meta {
+    margin-left: auto;
+    color: var(--doc-text-muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Trash (§4.4) */
+#doc-trash .doc-section-title {
+    color: var(--doc-text-secondary);
+}
+
+.doc-inline-form {
+    display: inline;
+    margin: 0;
+}
+
+/* ------------------------------------------------------------------ Appearance: skin cards (§9) */
+.doc-skin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 1rem;
+}
+
+.doc-skin-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.85rem;
+    background: var(--doc-bg-surface);
+    border: 1px solid var(--doc-control-border);
+    border-radius: var(--doc-radius);
+    cursor: pointer;
+    min-width: 0;
+}
+
+.doc-skin-card:has(input:checked) {
+    outline: 2px solid var(--doc-accent);
+    outline-offset: 1px;
+}
+
+.doc-skin-card__head {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.doc-skin-card__name {
+    font-weight: 700;
+}
+
+.doc-skin-card__desc {
+    color: var(--doc-text-muted);
+    font-size: 0.85rem;
+}
+
+/* The mini-preview re-declares that skin's --doc-* tokens inline, so it renders in its own palette. */
+.doc-skin-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.6rem;
+    background: var(--doc-bg-app);
+    color: var(--doc-text-primary);
+    border: 1px solid var(--doc-border-strong);
+    border-radius: var(--doc-radius-sm);
+    min-width: 0;
+    overflow: hidden;
+}
+
+.doc-skin-preview__row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.5rem;
+    background: var(--doc-row-selected-bg);
+    border-left: 3px solid var(--doc-accent);
+    font-weight: 600;
+    min-width: 0;
+}
+
+.doc-skin-preview__row > span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.doc-body-sample {
+    margin: 0;
+    font-family: var(--doc-body-font);
+    font-size: var(--doc-body-size);
+    line-height: var(--doc-body-leading);
+    color: var(--doc-text-primary);
+    background: var(--doc-bg-surface);
+    padding: 0.35rem 0.5rem;
+    overflow-wrap: anywhere;
+}
+
+.doc-mono-sample {
+    margin: 0;
+    font-family: var(--doc-mono);
+    font-size: 0.78rem;
+    color: var(--doc-text-primary);
+    background: var(--doc-code-bg);
+    padding: 0.25rem 0.5rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.doc-skin-preview .doc-diff {
+    font-size: 0.75rem;
+}
+
+/* Share accent row */
+.doc-accent-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.doc-share-preview {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: var(--share-accent);
+    color: var(--share-on-accent);
+    font-weight: 600;
+}
+
+/* Webhooks */
+.doc-status-pill {
+    display: inline-flex;
+    gap: 0.35rem;
+    align-items: center;
+    padding: 0.1rem 0.55rem;
+    border: 1px solid var(--doc-control-border);
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--doc-text-secondary);
+    white-space: nowrap;
+}
+
+.doc-status-pill[data-state="ok"] { border-color: var(--doc-ok); color: var(--doc-ok); }
+.doc-status-pill[data-state="error"] { border-color: var(--doc-danger); color: var(--doc-danger); }
+
+.doc-secret {
+    display: block;
+    font-family: var(--doc-mono);
+    background: var(--doc-code-bg);
+    color: var(--doc-text-primary);
+    padding: 0.5rem 0.75rem;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.doc-events {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+}
+
+/* ------------------------------------------------------------------ login */
+.doc-login {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1rem;
+}
+
+.doc-login__card {
+    width: 100%;
+    max-width: 400px;
+}
+
+.doc-login__brand {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+/* ------------------------------------------------------------------ workspace geometry (§3) */
+.doc-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: calc(100vh - var(--doc-header-h-mobile) - var(--doc-bottom-bar-h));
+    min-width: 0;
+}
+
+.doc-workspace > * {
+    min-width: 0;
+}
+
+.doc-strip {
+    display: none;
+}
+
+.doc-pane {
+    min-width: 0;
+    padding: 1rem clamp(16px, 4vw, 48px) 2rem;
+}
+
+/* The reading/writing column: 72ch measure, centered, never a fixed pixel width (§3). */
+.doc-measure {
+    width: 100%;
+    max-width: var(--doc-measure);
+    margin: 0 auto;
+    min-width: 0;
+}
+
+.doc-rail-toggle {
+    display: none;
+    margin-bottom: 0.5rem;
+}
+
+/* Rail sheet: full-screen below 768px, a 280px overlay 768–1199px, inline 260px at ≥ 1200px. */
+.doc-rail-sheet.offcanvas-xl {
+    --bs-offcanvas-width: 100vw;
+    --bs-offcanvas-bg: var(--doc-bg-soft);
+    --bs-offcanvas-color: var(--doc-text-primary);
+    max-width: 100vw;
+}
+
+.doc-rail-sheet .offcanvas-header {
+    border-bottom: 1px solid var(--doc-border-subtle);
+}
+
+#doc-rail {
+    padding: 0.5rem 0.25rem;
+    min-width: 0;
+}
+
+#doc-rail a {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    min-height: 32px;
+    padding: 0.2rem 0.4rem;
+    color: var(--doc-text-secondary);
+    text-decoration: none;
+    border-left: 3px solid transparent;
+    border-radius: var(--doc-radius-sm);
+}
+
+#doc-rail a:hover {
+    color: var(--doc-text-primary);
+    background: var(--doc-accent-soft);
+}
+
+/* The open item: background + 3px accent rail + aria-current (never colour alone). */
+#doc-rail a[aria-current="page"] {
+    background: var(--doc-row-selected-bg);
+    border-left-color: var(--doc-accent);
+    color: var(--doc-text-primary);
+    font-weight: 600;
+}
+
+.doc-rail__home {
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+
+.doc-rail__icon {
+    flex: none;
+    width: 1.1rem;
+    text-align: center;
+    color: var(--doc-text-muted);
+}
+
+.doc-rail__label {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.doc-tree {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.doc-tree__item {
+    min-width: 0;
+}
+
+.doc-tree__row {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding-left: calc(var(--doc-tree-depth, 0) * 0.85rem);
+}
+
+.doc-tree__row > a {
+    flex: 1 1 auto;
+}
+
+.doc-tree-toggle {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 32px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--doc-text-muted);
+    border-radius: var(--doc-radius-sm);
+}
+
+.doc-tree-toggle span {
+    display: inline-block;
+    transition: transform 0.12s ease;
+}
+
+.doc-tree-toggle[aria-expanded="true"] span {
+    transform: rotate(90deg);
+}
+
+.doc-tree-toggle--empty {
+    visibility: hidden;
+}
+
+.doc-tree__children[hidden] {
+    display: none;
+}
+
+/* ------------------------------------------------------------------ diff grammar (§6.6; Settings preview uses it) */
+.doc-diff {
+    font-family: var(--doc-mono);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--doc-border-strong);
+    border-radius: var(--doc-radius-sm);
+    background: var(--doc-bg-surface);
+    min-width: 0;
+}
+
+.doc-diff__hunk {
+    display: block;
+    padding: 0.2rem 0.6rem;
+    background: var(--doc-diff-hunk-bg);
+    color: var(--doc-diff-hunk-fg);
+    font-size: 0.78rem;
+}
+
+.doc-diff__line {
+    display: block;
+    position: relative;
+    padding: 0 0.6rem 0 1.6rem;
+    border-left: 3px solid transparent;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--doc-text-secondary);
+}
+
+.doc-diff__line::before {
+    content: " ";
+    position: absolute;
+    left: 0.45rem;
+    user-select: none;
+}
+
+.doc-diff__line[data-op="add"] {
+    background: var(--doc-diff-add-bg);
+    color: var(--doc-diff-add-fg);
+    border-left-color: var(--doc-diff-add-fg);
+}
+
+.doc-diff__line[data-op="add"]::before {
+    content: "+";
+}
+
+.doc-diff__line[data-op="del"] {
+    background: var(--doc-diff-del-bg);
+    color: var(--doc-diff-del-fg);
+    border-left-color: var(--doc-diff-del-fg);
+}
+
+.doc-diff__line[data-op="del"]::before {
+    content: "\2212";
+}
+
+.doc-diff__line[data-op="ctx"] {
+    background: transparent;
+}
+
+/* ------------------------------------------------------------------ View stub (§5.1, P5-2 owns the full View) */
+.doc-meta {
+    color: var(--doc-text-muted);
+    font-size: 0.9rem;
+    margin: 0.25rem 0 1.25rem;
+}
+
+.doc-banner {
+    background: var(--doc-bg-soft);
+    color: var(--doc-text-secondary);
+    border: 1px solid var(--doc-control-border);
+    border-radius: var(--doc-radius-sm);
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.doc-article {
+    font-family: var(--doc-body-font);
+    font-size: var(--doc-body-size);
+    line-height: var(--doc-body-leading);
+    color: var(--doc-text-primary);
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.doc-article a {
+    color: var(--doc-link);
+    text-decoration: underline;
+}
+
+.doc-article table,
+.doc-article .katex-display,
+.doc-article .doc-mermaid {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.doc-article code {
+    background: var(--doc-code-bg);
+    color: var(--doc-text-primary);
+    padding: 0 0.2em;
+}
+
+.doc-article pre code {
+    padding: 0;
+    background: transparent;
+}
+
+.doc-article blockquote {
+    border-left: 3px solid var(--doc-control-border);
+    padding-left: 0.85rem;
+    color: var(--doc-text-secondary);
+}
+
+/* ------------------------------------------------------------------ shared drawer (§7; P5-2 renders it) */
+#doc-drawer {
+    --bs-offcanvas-width: var(--doc-drawer-w);
+    --bs-offcanvas-bg: var(--doc-bg-elevated);
+    --bs-offcanvas-color: var(--doc-text-primary);
+    max-width: 100vw;
+    box-shadow: var(--doc-shadow-md);
+    border-left: 2px solid var(--doc-border-strong);
+}
+
+/* ------------------------------------------------------------------ companion bubble (§12, flagged) */
+.doc-companion-bubble {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + var(--doc-bottom-bar-h) + env(safe-area-inset-bottom));
+    z-index: 1030;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--doc-bubble-size);
+    height: var(--doc-bubble-size);
+    border-radius: 50%;
+    background: var(--doc-accent);
+    color: var(--doc-on-accent);
+    border: 2px solid var(--doc-control-border);
+    box-shadow: var(--doc-shadow-md);
+    font-size: 1.35rem;
+    text-decoration: none;
+}
+
+.doc-companion-bubble:hover {
+    color: var(--doc-on-accent);
+    background: var(--doc-accent-hover);
+}
+
+.doc-companion-bubble[data-attention="1"]::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--doc-danger);
+}
+
+/* The bubble never covers Save, Accept, Restore, a confirm button or the Split preview (§2.2). */
+body[data-doc-overlay="open"] .doc-companion-bubble,
+body[data-doc-mode="edit"] .doc-companion-bubble {
+    display: none;
+}
+
+/* ------------------------------------------------------------------ mobile bottom bar (§4.5) */
+#doc-bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1020;
+    display: flex;
+    justify-content: space-around;
+    align-items: stretch;
+    height: calc(var(--doc-bottom-bar-h) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--doc-bg-surface);
+    border-top: 1px solid var(--doc-border-strong);
+}
+
+#doc-bottom-bar[data-keyboard="1"] {
+    display: none;
+}
+
+#doc-bottom-bar [data-bb] {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--doc-text-secondary);
+    text-decoration: none;
+    line-height: 1.1;
+}
+
+#doc-bottom-bar [data-bb][aria-disabled="true"] {
+    color: var(--doc-text-muted);
+    pointer-events: none;
+}
+
+.doc-bb__icon {
+    font-size: 1.15rem;
+}
+
+.doc-bb__label {
+    font-size: 0.75rem;
+}
+
+/* 6px accent dot on Menu while proposals are pending (§4.5). */
+#doc-bottom-bar [data-bb="menu"][data-pending-dot="1"]::after {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: calc(50% + 8px);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--doc-accent);
+}
+
+#doc-menu-sheet {
+    --bs-offcanvas-height: auto;
+    border-top: 2px solid var(--doc-border-strong);
+}
+
+#doc-menu-sheet .nav-link {
+    color: var(--doc-text-primary);
+    font-weight: 600;
+    padding: 0.6rem 0.25rem;
+}
+
+#doc-menu-sheet .nav-link[aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-color: var(--doc-accent);
+    text-decoration-thickness: 2px;
+}
+
+/* ------------------------------------------------------------------ toasts (§10) */
+.doc-toast-stack {
+    position: fixed;
+    left: 16px;
+    bottom: calc(16px + var(--doc-bottom-bar-h) + env(safe-area-inset-bottom));
+    z-index: 1090;
+    max-width: calc(100vw - 32px);
+}
+
+.doc-toast {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    background: var(--doc-bg-elevated);
+    color: var(--doc-text-primary);
+    border: 1px solid var(--doc-control-border);
+    border-radius: var(--doc-radius-sm);
+    padding: 0.5rem 0.75rem;
+    box-shadow: var(--doc-shadow-md);
+    overflow-wrap: anywhere;
+}
+
+.doc-toast__undo {
+    font-weight: 700;
+    color: var(--doc-link);
+}
+
+/* ------------------------------------------------------------------ command palette (§3.1.7) */
+#cmdk-modal .modal-dialog {
+    width: min(640px, calc(100vw - 32px));
+    max-width: none;
+}
+
+#cmdk-modal .modal-header {
+    gap: 0.5rem;
+}
+
+/* ================================================================== ≥ 768px */
+@media (min-width: 768px) {
+    body.doc-app {
+        padding-bottom: 0;
+    }
+
+    #doc-bottom-bar {
+        display: none;
+    }
+
+    .doc-navbar {
+        min-height: var(--doc-nav-h);
+        height: auto;
+    }
+
+    .doc-brand__name {
+        display: inline;
+    }
+
+    .doc-navbar__nav {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+
+    .doc-navbar__title {
+        display: none;
+    }
+
+    .doc-companion-bubble {
+        right: 24px;
+        bottom: 24px;
+    }
+
+    .doc-toast-stack {
+        bottom: 24px;
+    }
+
+    .doc-workspace {
+        min-height: calc(100vh - var(--doc-nav-h));
+    }
+
+    .doc-rail-sheet.offcanvas-xl {
+        --bs-offcanvas-width: var(--doc-rail-sheet-w);
+    }
+
+    .doc-rail-toggle {
+        display: inline-flex;
+        gap: 0.35rem;
+        align-items: center;
+    }
+}
+
+/* ================================================================== 992–1199: strip 44px | document */
+@media (min-width: 992px) {
+    .doc-workspace {
+        grid-template-columns: var(--doc-strip-w) minmax(0, 1fr);
+    }
+
+    .doc-strip {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.25rem;
+        padding-top: 0.5rem;
+        background: var(--doc-bg-soft);
+        border-right: 1px solid var(--doc-border-subtle);
+    }
+
+    .doc-strip__btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        background: transparent;
+        border: 0;
+        color: var(--doc-text-secondary);
+        text-decoration: none;
+        border-radius: var(--doc-radius-sm);
+    }
+
+    .doc-strip__btn:hover {
+        background: var(--doc-accent-soft);
+        color: var(--doc-text-primary);
+    }
+
+    .doc-rail-toggle {
+        display: none;
+    }
+}
+
+/* ================================================================== ≥ 1200px: rail 260px | document */
+@media (min-width: 1200px) {
+    .doc-workspace {
+        grid-template-columns: var(--doc-rail-w) minmax(0, 1fr);
+    }
+
+    .doc-strip {
+        display: none;
+    }
+
+    .doc-rail-sheet.offcanvas-xl {
+        background: var(--doc-bg-soft);
+        border-right: 1px solid var(--doc-border-subtle);
+        min-width: 0;
+    }
+
+    .doc-rail-sheet .offcanvas-header {
+        display: none;
+    }
+
+    .doc-rail-sheet .offcanvas-body {
+        display: block;
+        position: sticky;
+        top: 0;
+        max-height: 100vh;
+        overflow-y: auto;
+    }
+
+    /* `[` collapses the rail to the strip (persisted in localStorage['doc.rail']). */
+    .doc-workspace[data-rail="collapsed"] {
+        grid-template-columns: var(--doc-strip-w) minmax(0, 1fr);
+    }
+
+    .doc-workspace[data-rail="collapsed"] .doc-strip {
+        display: flex;
+    }
+
+    .doc-workspace[data-rail="collapsed"] .doc-rail-sheet.offcanvas-xl {
+        display: none;
+    }
+}
+
+/* ------------------------------------------------------------------ motion (§13.5) */
+@media (prefers-reduced-motion: reduce) {
+    #doc-drawer,
+    #doc-menu-sheet,
+    .offcanvas,
+    .offcanvas-xl,
+    .modal,
+    .modal-dialog,
+    .doc-toast,
+    .doc-companion-bubble,
+    .doc-proposal,
+    .doc-tree-toggle span {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* Webhook endpoints: a wide table that scrolls inside its own box on narrow screens (§3.1). */
+#webhook-list {
+    min-width: 640px;
+}

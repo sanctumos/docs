@@ -1,0 +1,103 @@
+/* Sanctum Docs — Obsidian Focus (Notes/Calendar/Tasks parity). VISUAL-SPEC §13.
+   OLED dark (data-bs-theme="dark"), warm cream type, gold accent.
+   A solid #e8a838 focus ring and --doc-control-border #7a7268 (≥ 3:1), because the translucent borders here
+   are hairlines below 3:1 (§13.4). Opaque --doc-row-selected-bg / --doc-mark-bg per §13.2 (Δ Notes).
+   Gold (--doc-accent) is identity, never alarm: stale/urgent states use --doc-warn / --doc-danger (§13.5).
+   Fonts: assets/fonts/obsidian.css, loaded only while this skin is active. */
+
+html[data-skin-comp="obsidian"] {
+    /* 13.1 base tokens */
+    --doc-bg-app: #0a0b0f;
+    --doc-bg-surface: #14161c;
+    --doc-bg-soft: #101218;
+    --doc-bg-elevated: #1a1d24;
+    --doc-bg-input: #0d1117;
+    --doc-border-subtle: rgba(242,235,227,.10);
+    --doc-border-strong: rgba(242,235,227,.20);
+    --doc-text-primary: #f2ebe3;
+    --doc-text-secondary: #cfc5b8;
+    --doc-text-muted: #8f877c;
+    --doc-accent: #e8a838;
+    --doc-accent-soft: rgba(232,168,56,.12);
+    --doc-accent-hover: #f0b84a;
+    --doc-on-accent: #0a0b0f;
+    --doc-shadow-sm: 0 1px 2px rgba(0,0,0,.55), 0 7px 18px rgba(0,0,0,.28);
+    --doc-shadow-md: 0 12px 32px rgba(0,0,0,.55);
+    --doc-radius: 10px;
+    --doc-radius-sm: 8px;
+
+    /* 13.2 ported Notes-only tokens */
+    --doc-control-border: #7a7268;
+    --doc-focus-ring: 0 0 0 2px #e8a838;
+    --doc-focus-outline: none;
+    --doc-link: #8fb3e8;
+    --doc-row-selected-bg: #2d281f;
+    --doc-mark-bg: #544224;
+    --doc-code-bg: #0d1117;
+    --doc-ok: #6fcf8e;
+    --doc-warn: #e0be7a;
+    --doc-danger: #ff6b6b;
+    --doc-proposal-rail: #e8a838;
+    --doc-diff-add-bg: #16291e;
+    --doc-diff-add-fg: #8fe0a8;
+    --doc-diff-del-bg: #2e1719;
+    --doc-diff-del-fg: #ff9a9a;
+    --doc-diff-hunk-bg: var(--doc-code-bg);
+    --doc-diff-hunk-fg: var(--doc-text-muted);
+    --doc-body-font: "Source Sans 3", system-ui, sans-serif;
+    --doc-body-size: 1.0625rem;
+    --doc-body-leading: 1.65;
+
+    /* 13.3 Docs-only tokens */
+    --doc-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --doc-source-size: .9375rem;
+    --doc-source-leading: 1.6;
+    --doc-measure: 72ch;
+    --doc-contents-w: 200px;
+    --doc-rail-w: 260px;
+    --doc-strip-w: 44px;
+    --doc-drawer-w: 420px;
+    --doc-bottom-bar-h: 56px;
+}
+
+html[data-skin-comp="obsidian"] body {
+    font-family: "Source Sans 3", system-ui, sans-serif;
+}
+
+html[data-skin-comp="obsidian"] .page-header__title,
+html[data-skin-comp="obsidian"] .doc-brand,
+html[data-skin-comp="obsidian"] .doc-login__brand {
+    font-family: "Crimson Pro", Georgia, serif;
+    font-weight: 700;
+    color: var(--doc-text-primary);
+}
+
+html[data-skin-comp="obsidian"] .page-header__title {
+    font-size: clamp(1.65rem, 3.5vw, 2.1rem);
+}
+
+html[data-skin-comp="obsidian"] .doc-navbar {
+    background: var(--doc-bg-soft);
+}
+
+html[data-skin-comp="obsidian"] .doc-navbar .nav-link.active {
+    border-bottom-color: var(--doc-accent);
+}
+
+/* Gold is identity (selection), never state. */
+html[data-skin-comp="obsidian"] .doc-skin-card:has(input:checked) {
+    border-color: var(--doc-accent);
+}
+
+/* Controls never rely on the hairline borders alone. */
+html[data-skin-comp="obsidian"] .form-control,
+html[data-skin-comp="obsidian"] .form-select,
+html[data-skin-comp="obsidian"] .form-check-input,
+html[data-skin-comp="obsidian"] #doc-drawer [role="tab"] {
+    border-color: var(--doc-control-border);
+}
+
+/* Alarm surfaces use red, never gold. */
+html[data-skin-comp="obsidian"] .doc-companion-bubble[data-attention="1"]::after {
+    background: var(--doc-danger);
+}
