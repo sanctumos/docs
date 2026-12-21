@@ -1129,6 +1129,11 @@ body[data-doc-mode="edit"] .doc-companion-bubble {
     display: none;
 }
 
+/* Chat mounts (§7.4, §12): the vendored .companion-shell fills the drawer / the 760px page column. */
+.doc-companion-page { max-width: 760px; }
+.doc-drawer__panel .doc-companion-mount { height: calc(100vh - 11rem); min-height: 18rem; }
+.doc-companion-expand { margin: .5rem 0 0; font-size: .85rem; }
+
 /* ------------------------------------------------------------------ mobile bottom bar (§4.5) */
 #doc-bottom-bar {
     position: fixed;

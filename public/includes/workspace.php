@@ -320,11 +320,25 @@ function docsRenderDrawer(array $opts = []): string
     $html .= '<section role="tabpanel" class="doc-drawer__panel" id="doc-panel-history" data-panel="history" aria-labelledby="doc-tab-history" hidden>'
         . ($doc !== null ? (string)($opts['history_html'] ?? '') : '<p class="doc-empty">Open a document to see its history.</p>') . "</section>\n";
     $html .= '<section role="tabpanel" class="doc-drawer__panel" id="doc-panel-companion" data-panel="companion" aria-labelledby="doc-tab-companion"' . ($start === 'companion' ? '' : ' hidden') . '>'
-        . ($companionOn
-            ? '<p class="doc-muted">' . docsE(docsCompanionLabel()) . ' from the full page.</p><p><a href="/admin/companion.php" data-companion-expand>⤢ Expand</a></p>'
-            : '<p class="doc-empty" data-companion-off>Companion is off.</p>')
+        . docsRenderCompanionPanel($companionOn)
         . "</section>\n";
     return $html . "</div>\n</div>\n";
+}
+
+/**
+ * Companion tab body (§7.4, §12): the chat mount (booted by companion.js) plus `⤢ Expand`; on the fullscreen page
+ * itself only a pointer (that page already is the chat). The disabled copy is the only fixed "Companion" string.
+ */
+function docsRenderCompanionPanel(bool $on): string
+{
+    if (!$on) {
+        return '<p class="doc-empty" data-companion-off>Companion is off.</p>';
+    }
+    if ((string)($GLOBALS['__docs_layout']['page'] ?? '') === 'companion') {
+        return '<p class="doc-muted">' . docsE(docsCompanionLabel()) . ' is open on this page.</p>';
+    }
+    return '<div class="doc-companion-mount" data-companion-mount data-companion-mode="drawer" data-companion-name="' . docsE(docsCompanionName()) . '"></div>'
+        . '<p class="doc-companion-expand"><a href="/admin/companion.php" data-companion-expand>⤢ Expand</a></p>';
 }
 
 // ------------------------------------------------------------------ Comments panel (§7.2)

@@ -39,6 +39,8 @@ final class ConfigTest extends TestCase
     {
         $this->assertFalse(DOCS_COMPANION_ENABLED);
         $this->assertSame('Companion', DOCS_COMPANION_NAME);
+        $this->assertSame('', DOCS_COMPANION_POLL_KEY);
+        $this->assertStringEndsWith('/db/companion_bridge.db', DOCS_COMPANION_DB_PATH);
         $this->assertStringContainsString('docs.db', DOCS_DB_PATH);
         $this->assertSame(10 * 1024 * 1024, DOCS_ASSET_MAX_BYTES);
         $this->assertSame('sanctum_docs_session', DOCS_SESSION_NAME);

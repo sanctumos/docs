@@ -44,6 +44,12 @@ if (!defined('DOCS_COMPANION_ENABLED')) {
 if (!defined('DOCS_COMPANION_NAME')) {
     define('DOCS_COMPANION_NAME', docsEnv('DOCS_COMPANION_NAME', 'Companion'));
 }
+if (!defined('DOCS_COMPANION_POLL_KEY')) {
+    define('DOCS_COMPANION_POLL_KEY', docsEnv('DOCS_COMPANION_POLL_KEY', ''));
+}
+if (!defined('DOCS_COMPANION_DB_PATH')) {
+    define('DOCS_COMPANION_DB_PATH', docsEnv('DOCS_COMPANION_DB_PATH', DOCS_ROOT . '/db/companion_bridge.db'));
+}
 if (!defined('DOCS_SESSION_NAME')) {
     define('DOCS_SESSION_NAME', docsEnv('DOCS_SESSION_NAME', 'sanctum_docs_session'));
 }

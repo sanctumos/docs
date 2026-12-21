@@ -305,6 +305,9 @@ function docsRenderHeader(string $pageTitle, string $page, array $user, array $o
     echo '<link rel="stylesheet" href="' . docsE($meta['fonts_href']) . "\">\n";
     echo '<link rel="stylesheet" href="/assets/css/docs.css?v=' . DOCS_UI_ASSET_VERSION . "\">\n";
     echo '<link rel="stylesheet" href="' . docsE(docsSkinStylesheetHref($skin)) . "\">\n";
+    if (docsCompanionEnabled() && $showNav) {
+        echo '<link rel="stylesheet" href="/assets/vendor/sanctum-companion-shell/css/companion.css?v=' . DOCS_UI_ASSET_VERSION . "\">\n";
+    }
     echo "</head>\n";
     echo '<body class="' . docsE($bodyClass) . '" data-doc-overlay="closed" data-doc-mode="' . docsE($docMode) . '" data-doc-page="' . docsE($page) . "\">\n";
     echo "<a class=\"visually-hidden-focusable doc-skip-link\" href=\"#doc-main\">Skip to content</a>\n";
@@ -687,6 +690,9 @@ function docsRenderFooter(array $options = []): void
     $scripts = (array)($options['scripts'] ?? []);
     if ($chrome) {
         array_unshift($scripts, '/assets/js/shell.js?v=' . DOCS_UI_ASSET_VERSION);
+        if (docsCompanionEnabled()) {
+            $scripts[] = '/assets/js/companion.js?v=' . DOCS_UI_ASSET_VERSION;
+        }
     }
     foreach ($scripts as $src) {
         echo '<script type="module" src="' . docsE((string)$src) . "\"></script>\n";
