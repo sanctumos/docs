@@ -1,0 +1,1279 @@
+{
+  "name": "docs",
+  "display_name": "Sanctum Docs",
+  "version": "0.1.0",
+  "description": "MCP tools for the Sanctum Docs API: read and search documents, propose edits and comment, and (full_manage) write and administer documents under the 3-level agent policy model.",
+  "entry": "smcp_plugin/docs/plugin.py",
+  "module": "smcp_plugin.docs.plugin",
+  "tool_prefix": "docs__",
+  "requires": {
+    "python": ">=3.10",
+    "packages": []
+  },
+  "env": {
+    "DOCS_API_BASE_URL": "Server root, e.g. https://docs.example.com (alias DOCS_BASE_URL)",
+    "DOCS_SMCP_API_KEY": "Agent or user API key sent as X-API-Key (alias DOCS_API_KEY)",
+    "DOCS_TOOL_PROFILE": "One of the profiles below; default docs_proposer"
+  },
+  "default_profile": "docs_proposer",
+  "profiles": {
+    "docs_reader": [
+      "docs__diff-revisions",
+      "docs__download-asset",
+      "docs__export-document",
+      "docs__get-document",
+      "docs__get-document-by-slug",
+      "docs__get-proposal",
+      "docs__get-revision",
+      "docs__health",
+      "docs__list-attachments",
+      "docs__list-comments",
+      "docs__list-documents",
+      "docs__list-folders",
+      "docs__list-proposals",
+      "docs__list-revisions",
+      "docs__render-markdown",
+      "docs__search"
+    ],
+    "docs_proposer": [
+      "docs__create-comment",
+      "docs__create-proposal",
+      "docs__delete-comment",
+      "docs__diff-revisions",
+      "docs__download-asset",
+      "docs__export-document",
+      "docs__get-document",
+      "docs__get-document-by-slug",
+      "docs__get-proposal",
+      "docs__get-revision",
+      "docs__health",
+      "docs__list-attachments",
+      "docs__list-comments",
+      "docs__list-documents",
+      "docs__list-folders",
+      "docs__list-proposals",
+      "docs__list-revisions",
+      "docs__render-markdown",
+      "docs__reopen-comment",
+      "docs__resolve-comment",
+      "docs__search",
+      "docs__withdraw-proposal"
+    ],
+    "docs_admin": [
+      "docs__accept-proposal",
+      "docs__ack-outbox",
+      "docs__acquire-lease",
+      "docs__append-document",
+      "docs__create-comment",
+      "docs__create-document",
+      "docs__create-folder",
+      "docs__create-proposal",
+      "docs__create-webhook",
+      "docs__delete-attachment",
+      "docs__delete-comment",
+      "docs__delete-document",
+      "docs__delete-folder",
+      "docs__delete-webhook",
+      "docs__diff-revisions",
+      "docs__download-asset",
+      "docs__export-document",
+      "docs__get-agent-policy",
+      "docs__get-document",
+      "docs__get-document-by-slug",
+      "docs__get-proposal",
+      "docs__get-revision",
+      "docs__health",
+      "docs__list-agent-policies",
+      "docs__list-attachments",
+      "docs__list-audit-logs",
+      "docs__list-comments",
+      "docs__list-documents",
+      "docs__list-folders",
+      "docs__list-outbox",
+      "docs__list-proposals",
+      "docs__list-revisions",
+      "docs__list-shares",
+      "docs__list-users",
+      "docs__list-webhooks",
+      "docs__reject-proposal",
+      "docs__release-lease",
+      "docs__render-markdown",
+      "docs__renew-lease",
+      "docs__reopen-comment",
+      "docs__resolve-comment",
+      "docs__restore-document",
+      "docs__restore-revision",
+      "docs__revoke-share",
+      "docs__search",
+      "docs__set-agent-policy",
+      "docs__share-document",
+      "docs__update-document",
+      "docs__update-folder",
+      "docs__update-webhook",
+      "docs__upload-attachment",
+      "docs__withdraw-proposal"
+    ],
+    "companion_docs": [
+      "docs__ack-outbox",
+      "docs__create-comment",
+      "docs__create-proposal",
+      "docs__delete-comment",
+      "docs__diff-revisions",
+      "docs__download-asset",
+      "docs__export-document",
+      "docs__get-document",
+      "docs__get-document-by-slug",
+      "docs__get-proposal",
+      "docs__get-revision",
+      "docs__health",
+      "docs__list-attachments",
+      "docs__list-comments",
+      "docs__list-documents",
+      "docs__list-folders",
+      "docs__list-outbox",
+      "docs__list-proposals",
+      "docs__list-revisions",
+      "docs__render-markdown",
+      "docs__reopen-comment",
+      "docs__resolve-comment",
+      "docs__search",
+      "docs__withdraw-proposal"
+    ]
+  },
+  "tools": [
+    {
+      "name": "docs__search",
+      "description": "Full-text (FTS5) search; returns titles, paths and short snippets, never full bodies. Understands folder: and title: tokens in q.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Query"
+          },
+          "folder_id": {
+            "type": "integer"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "snippets_only": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max rows"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Rows to skip"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "q"
+        ]
+      }
+    },
+    {
+      "name": "docs__list-folders",
+      "description": "List folders (tree level via parent_id, or by directory_path).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "parent_id": {
+            "type": "integer"
+          },
+          "directory_path": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "docs__list-documents",
+      "description": "List documents (metadata; include_body=true for bodies).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "folder_id": {
+            "type": "integer"
+          },
+          "directory_path": {
+            "type": "string"
+          },
+          "include_trashed": {
+            "type": "boolean"
+          },
+          "include_body": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max rows"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Rows to skip"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "docs__get-document",
+      "description": "Read one document in full (body_md, version, lease).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "include_trashed": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__get-document-by-slug",
+      "description": "Read one document by folder id + slug.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "folder_id": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "include_trashed": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "folder_id",
+          "slug"
+        ]
+      }
+    },
+    {
+      "name": "docs__list-revisions",
+      "description": "Revision history of a document.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "include_body": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max rows"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Rows to skip"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__get-revision",
+      "description": "One revision of a document, with body.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id",
+          "version"
+        ]
+      }
+    },
+    {
+      "name": "docs__diff-revisions",
+      "description": "Unified diff between two revisions of a document.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "from_version": {
+            "type": "integer"
+          },
+          "to_version": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__list-comments",
+      "description": "List a document's comments.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "include_resolved": {
+            "type": "boolean"
+          },
+          "include_trashed": {
+            "type": "boolean"
+          },
+          "html": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__list-attachments",
+      "description": "List a document's attachments.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__download-asset",
+      "description": "Download an attachment (text inline, binary as base64).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "attachment_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "attachment_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__export-document",
+      "description": "Export a document as md (inline text) or docx (base64).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "md",
+              "docx"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__render-markdown",
+      "description": "Render Markdown to sanitised HTML on the server.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body_md": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "public"
+            ]
+          },
+          "collect_toc": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "body_md"
+        ]
+      }
+    },
+    {
+      "name": "docs__list-proposals",
+      "description": "List proposals.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "rejected",
+              "withdrawn"
+            ]
+          },
+          "include_body": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max rows"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Rows to skip"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "docs__get-proposal",
+      "description": "One proposal.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "proposal_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "proposal_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__health",
+      "description": "Server health (no auth).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "docs__create-proposal",
+      "description": "Propose an edit for a human to accept or reject (patch = unified diff, replace = full Markdown). Never changes the canonical document.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "proposal_type": {
+            "type": "string",
+            "enum": [
+              "patch",
+              "replace"
+            ]
+          },
+          "base_version": {
+            "type": "integer",
+            "description": "Document version the proposal is based on"
+          },
+          "proposed_body_md": {
+            "type": "string"
+          },
+          "proposed_title": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id",
+          "proposal_type",
+          "base_version",
+          "proposed_body_md"
+        ]
+      }
+    },
+    {
+      "name": "docs__withdraw-proposal",
+      "description": "Withdraw your own pending proposal.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "proposal_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "proposal_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__create-comment",
+      "description": "Comment on a document.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "body_md": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id",
+          "body_md"
+        ]
+      }
+    },
+    {
+      "name": "docs__resolve-comment",
+      "description": "Resolve a comment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "comment_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "comment_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__reopen-comment",
+      "description": "Reopen a resolved comment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "comment_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "comment_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__delete-comment",
+      "description": "Delete a comment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "comment_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "comment_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__list-outbox",
+      "description": "Poll the change-event outbox.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "since_id": {
+            "type": "integer"
+          },
+          "event_type": {
+            "type": "string"
+          },
+          "unacked": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max rows"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "docs__ack-outbox",
+      "description": "Acknowledge an outbox event.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "event_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__create-document",
+      "description": "Create a document (version 1; Unfiled when folder_id is omitted).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "body_md": {
+            "type": "string"
+          },
+          "folder_id": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "change_summary": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "docs__update-document",
+      "description": "Edit a document in place (versioned; expected_version is required).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "expected_version": {
+            "type": "integer",
+            "description": "Version you last read (optimistic lock)"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body_md": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "folder_id": {
+            "type": "integer"
+          },
+          "change_summary": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id",
+          "expected_version"
+        ]
+      }
+    },
+    {
+      "name": "docs__append-document",
+      "description": "Append text to a document (new version; optimistic lock via expected_version).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "text": {
+            "type": "string"
+          },
+          "expected_version": {
+            "type": "integer",
+            "description": "Version you last read (optimistic lock)"
+          },
+          "change_summary": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id",
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "docs__delete-document",
+      "description": "Move a document to the trash (reversible).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__restore-document",
+      "description": "Restore a trashed document.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__restore-revision",
+      "description": "Restore an earlier revision (creates a new version).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "expected_version": {
+            "type": "integer",
+            "description": "Version you last read (optimistic lock)"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id",
+          "version"
+        ]
+      }
+    },
+    {
+      "name": "docs__acquire-lease",
+      "description": "Take the soft edit lease on a document (force=true to take over).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "force": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__renew-lease",
+      "description": "Extend your edit lease.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__release-lease",
+      "description": "Release your edit lease.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__create-folder",
+      "description": "Create a folder.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "docs__update-folder",
+      "description": "Rename or move a folder.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "folder_id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "folder_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__delete-folder",
+      "description": "Delete an empty folder.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "folder_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "folder_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__accept-proposal",
+      "description": "Accept a proposal (human accounts only); body_md accepts with edits.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "proposal_id": {
+            "type": "integer"
+          },
+          "change_summary": {
+            "type": "string"
+          },
+          "body_md": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "expected_version": {
+            "type": "integer",
+            "description": "Version you last read (optimistic lock)"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "proposal_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__reject-proposal",
+      "description": "Reject a proposal (human accounts only).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "proposal_id": {
+            "type": "integer"
+          },
+          "review_note": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "proposal_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__upload-attachment",
+      "description": "Attach a file (local path, or content_base64 + filename) to a document.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "path": {
+            "type": "string"
+          },
+          "content_base64": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__delete-attachment",
+      "description": "Delete an attachment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "attachment_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "attachment_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__share-document",
+      "description": "Create or rotate a public share link.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          },
+          "expires_in_hours": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__revoke-share",
+      "description": "Revoke a document's share link.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "description": "Document id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "document_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__list-shares",
+      "description": "List active share links.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "docs__list-agent-policies",
+      "description": "List agent policies (admin only).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "agent_user_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "docs__get-agent-policy",
+      "description": "One agent's policy row and effective level (admin only).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "agent_user_id": {
+            "type": "integer"
+          },
+          "folder_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "agent_user_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__set-agent-policy",
+      "description": "Set an agent's policy level (admin only; folder_id = per-folder override).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "agent_user_id": {
+            "type": "integer"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "read_only",
+              "propose",
+              "full_manage"
+            ]
+          },
+          "folder_id": {
+            "type": "integer"
+          },
+          "max_proposals_per_hour": {
+            "type": "integer"
+          },
+          "allow_public_share": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "agent_user_id",
+          "level"
+        ]
+      }
+    },
+    {
+      "name": "docs__list-users",
+      "description": "List users (admin only).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_type": {
+            "type": "string",
+            "enum": [
+              "human",
+              "agent"
+            ]
+          },
+          "include_disabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "docs__list-audit-logs",
+      "description": "Audit log (admin only).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "actor_user_id": {
+            "type": "integer"
+          },
+          "action": {
+            "type": "string"
+          },
+          "entity_type": {
+            "type": "string"
+          },
+          "entity_id": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max rows"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Rows to skip"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "docs__list-webhooks",
+      "description": "List webhooks (admin only).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "docs__create-webhook",
+      "description": "Create a webhook (secret shown once).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "is_active": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "url"
+        ]
+      }
+    },
+    {
+      "name": "docs__update-webhook",
+      "description": "Update a webhook.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "webhook_id": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "is_active": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "webhook_id"
+        ]
+      }
+    },
+    {
+      "name": "docs__delete-webhook",
+      "description": "Delete a webhook.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "webhook_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "webhook_id"
+        ]
+      }
+    }
+  ]
+}

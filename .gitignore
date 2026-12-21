@@ -12,3 +12,5 @@
 *.bak
 .DS_Store
 /build/
+__pycache__/
+*.egg-info/
