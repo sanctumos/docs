@@ -2,6 +2,7 @@
 // Sanctum Docs - documents CRUD, optimistic locking, trash, soft edit lease, FTS sync, agent write policy.
 
 require_once __DIR__ . '/api_auth.php';
+require_once __DIR__ . '/agent_policies.php';
 require_once __DIR__ . '/folders.php';
 require_once __DIR__ . '/revisions.php';
 
@@ -14,27 +15,50 @@ const DOCS_MAX_BODY_BYTES = 2000000;
 /** Global (folder_id NULL) agent policy level; a missing policy means 'propose'. */
 function docsAgentPolicyLevel(int $agentUserId, ?PDO $db = null): string
 {
-    $db = $db ?? docsGetDb();
-    $stmt = $db->prepare('SELECT level FROM agent_policies WHERE agent_user_id = :u AND folder_id IS NULL');
-    $stmt->execute([':u' => $agentUserId]);
-    $level = $stmt->fetchColumn();
-    return $level === false ? 'propose' : (string)$level;
+    return docsResolveAgentPolicyLevel($agentUserId, null, $db);
 }
 
-/** Humans may write canonical content; agents only with a global full_manage policy. */
-function docsCanWriteCanonical(array $user, ?PDO $db = null): bool
+/**
+ * Humans may write canonical content; agents only when the policy resolved for the folder
+ * (folder override, else global, else propose) is full_manage. $folderId null = global policy.
+ */
+function docsCanWriteCanonical(array $user, ?PDO $db = null, ?int $folderId = null): bool
 {
     if (($user['account_type'] ?? 'human') !== 'agent') {
         return true;
     }
-    return docsAgentPolicyLevel((int)$user['id'], $db) === 'full_manage';
+    return docsResolveAgentPolicyLevel((int)$user['id'], $folderId, $db) === 'full_manage';
 }
 
-function docsRequireCanonicalWrite(array $user, ?PDO $db = null): void
+function docsRequireCanonicalWrite(array $user, ?PDO $db = null, ?int $folderId = null): void
 {
-    if (!docsCanWriteCanonical($user, $db)) {
+    if (!docsCanWriteCanonical($user, $db, $folderId)) {
         throw new DocsForbiddenException('Your agent policy does not allow changing canonical documents.', 'policy.write_denied');
     }
+}
+
+/** Current folder of a document (trashed included), null when unknown. */
+function docsDocumentFolderId(int $documentId, ?PDO $db = null): ?int
+{
+    $db = $db ?? docsGetDb();
+    $stmt = $db->prepare('SELECT folder_id FROM documents WHERE id = :id');
+    $stmt->execute([':id' => $documentId]);
+    $v = $stmt->fetchColumn();
+    return $v === false ? null : (int)$v;
+}
+
+/** Require write on every listed folder (null entries = global policy). */
+function docsRequireCanonicalWriteIn(array $user, array $folderIds, ?PDO $db = null): void
+{
+    foreach (array_unique($folderIds, SORT_REGULAR) as $fid) {
+        docsRequireCanonicalWrite($user, $db, $fid);
+    }
+}
+
+/** Folder id from a request field (null when absent/empty). */
+function docsInputFolderId(array $in, string $key): ?int
+{
+    return isset($in[$key]) && $in[$key] !== '' && is_numeric($in[$key]) ? (int)$in[$key] : null;
 }
 
 /** Shared API catch block: domain exceptions map to the standard envelope; DocsApiResponse passes through. */
