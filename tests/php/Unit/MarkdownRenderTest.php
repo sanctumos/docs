@@ -142,8 +142,17 @@ final class MarkdownRenderTest extends TestCase
         $this->assertStringContainsString('href="https://auto.example"', $html);
         $this->assertStringContainsString('href="http://bare.example/x"', $html);
         $this->assertStringContainsString('<a href="#h-sec">', self::md('[b](#sec)', ['id_prefix' => 'h-']));
-        $this->assertStringContainsString('id=3&amp;token=tok_1', self::md('![i](/api/get-asset.php?id=3)', ['share_token' => 'tok_1']));
+        // Public share scope (§11.2): images go through share.php, never a tokenised get-asset URL.
+        $this->assertStringContainsString('src="/share.php?token=tok_1&amp;asset=3"', self::md('![i](/api/get-asset.php?id=3)', ['share_token' => 'tok_1']));
+        $this->assertStringNotContainsString('get-asset', self::md('![i](/api/get-asset.php?id=3)', ['share_token' => 'tok_1']));
+        $this->assertStringContainsString('src="/api/get-asset.php?id=3"', self::md('![i](/api/get-asset.php?id=3)', ['share_token' => 'bad token!']));
         $this->assertStringNotContainsString('token=', self::md('![i](/api/get-asset.php?id=3)', ['share_token' => 'bad token!']));
+        // Admin mode ignores share_token and keeps the ACL-gated URL.
+        $this->assertStringContainsString('src="/api/get-asset.php?id=3"', self::md('![i](/api/get-asset.php?id=3)', ['mode' => 'admin', 'share_token' => 'tok_1']));
+        // A body copied from a share page (share form, any token) normalises to the current scope.
+        $this->assertStringContainsString('src="/api/get-asset.php?id=9"', self::md('![i](/share.php?token=oldtok&asset=9)', ['mode' => 'admin']));
+        $this->assertStringContainsString('src="/share.php?token=tok_1&amp;asset=9"', self::md('![i](/share.php?token=oldtok&asset=9)', ['share_token' => 'tok_1']));
+        $this->assertStringContainsString('href="/share.php?token=x"', self::md('[s](/share.php?token=x)'));
         $this->assertStringContainsString('href="a%20b"', self::md('[x](<a b>)'));
     }
 
