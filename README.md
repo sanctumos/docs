@@ -5,7 +5,7 @@ Self-hosted, agent-first documents for the Sanctum Productivity Suite: Markdown 
 - **Board:** [DSC Tasks project #89](https://tasks.decisionsciencecorp.com/admin/project.php?id=89) (`Sanctum Productivity Suite`)
 - **Architecture & build plan:** Tasks Doc #2066
 - **P0-1 visionboard:** Tasks Doc #2067
-- **Repo:** [github.com/sanctumos/docs](https://github.com/sanctumos/docs) (private until Mark says otherwise)
+- **Repo:** [github.com/sanctumos/docs](https://github.com/sanctumos/docs) (public, same as Calendar / Notes)
 
 ## Licensing
 
