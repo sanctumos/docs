@@ -9,7 +9,7 @@ require_once __DIR__ . '/security_headers.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/skin.php';
 
-const DOCS_UI_ASSET_VERSION = '1';
+const DOCS_UI_ASSET_VERSION = '2';
 const DOCS_BOOTSTRAP_CSS_HREF = '/assets/vendor/bootstrap/5.3.3/bootstrap.min.css';
 const DOCS_BOOTSTRAP_JS_SRC = '/assets/vendor/bootstrap/5.3.3/bootstrap.bundle.min.js';
 
@@ -290,6 +290,8 @@ function docsRenderHeader(string $pageTitle, string $page, array $user, array $o
         'back_href' => (string)($options['back_href'] ?? '/admin/index.php'),
         'back_disabled' => (bool)($options['back_disabled'] ?? false),
         'new_href' => (string)($options['new_href'] ?? '/admin/doc.php?new=1'),
+        'drawer' => is_array($options['drawer'] ?? null) ? $options['drawer'] : [],
+        'scope_folder_id' => docsScopeFolderId($page, $options),
     ];
 
     echo "<!DOCTYPE html>\n";
@@ -312,6 +314,22 @@ function docsRenderHeader(string $pageTitle, string $page, array $user, array $o
     }
     echo '<main id="doc-main" class="doc-main" data-companion-context=\'' . docsCompanionContextAttr($ctx) . "'>\n";
     docsRenderFlashAlerts();
+}
+
+/**
+ * Folder for the `This folder | All docs` search chip (§5.10): the `folder_id` option (doc pages), else
+ * `?folder=` on a folder page. Null on the home and every other page.
+ */
+function docsScopeFolderId(string $page, array $options): ?int
+{
+    if (isset($options['folder_id']) && (int)$options['folder_id'] > 0) {
+        return (int)$options['folder_id'];
+    }
+    $q = is_array($options['query'] ?? null) ? $options['query'] : $_GET;
+    if ($page === 'docs' && isset($q['folder']) && ctype_digit((string)$q['folder']) && (int)$q['folder'] > 0) {
+        return (int)$q['folder'];
+    }
+    return null;
 }
 
 /** Proposals pending badge: hidden at 0 and never renders "0" (§2.4). */
@@ -565,18 +583,29 @@ function docsRenderMenuSheet(string $page, int $pending, string $skin): void
 }
 
 /**
- * The `#cmdk-modal` shell (§5.10). P5-2 fills the results; this slice ships the modal, input and listbox so the
- * `Search ⌘K` button, the bottom bar and ⌘/Ctrl+K all open a real Bootstrap overlay.
+ * `#cmdk-modal` (§5.10): one Bootstrap modal (sets overlay state), full-screen below 768px,
+ * `width: min(640px, calc(100vw - 32px))`. FTS results (Documents) then Actions; `listbox` / `option` ARIA with
+ * `aria-activedescendant`. Opened from a folder page or a document, a `This folder | All docs` chip appears
+ * (default All docs). shell.js fills the results from GET /api/search.php (debounced 120ms).
  */
-function docsRenderCmdk(): void
+function docsRenderCmdk(?int $scopeFolderId = null, string $newFolderQuery = ''): void
 {
-    echo "<div class=\"modal fade\" id=\"cmdk-modal\" tabindex=\"-1\" aria-labelledby=\"cmdk-title\" aria-hidden=\"true\">\n"
+    echo "<div class=\"modal fade\" id=\"cmdk-modal\" tabindex=\"-1\" aria-labelledby=\"cmdk-title\" aria-hidden=\"true\""
+        . ($scopeFolderId !== null ? ' data-scope-folder="' . $scopeFolderId . '"' : '')
+        . ' data-new-href="' . docsE($newFolderQuery) . "\">\n"
         . "<div class=\"modal-dialog modal-fullscreen-md-down\"><div class=\"modal-content\">\n"
         . "<div class=\"modal-header\"><h2 class=\"modal-title visually-hidden\" id=\"cmdk-title\">Search</h2>\n"
-        . "<input type=\"search\" class=\"form-control\" id=\"cmdk-input\" placeholder=\"Search documents…\" autocomplete=\"off\" role=\"combobox\" aria-expanded=\"false\" aria-controls=\"cmdk-results\" aria-label=\"Search documents\">\n"
+        . "<input type=\"search\" class=\"form-control\" id=\"cmdk-input\" placeholder=\"Search documents…\" autocomplete=\"off\" role=\"combobox\" aria-expanded=\"false\" aria-controls=\"cmdk-results\" aria-autocomplete=\"list\" aria-label=\"Search documents\">\n"
         . "<button type=\"button\" class=\"btn-close ms-2\" data-bs-dismiss=\"modal\" aria-label=\"Close\"></button></div>\n"
-        . "<div class=\"modal-body\"><div id=\"cmdk-results\" role=\"listbox\" aria-label=\"Results\"></div>\n"
-        . "<p class=\"doc-muted mb-0\" id=\"cmdk-hint\">Type to search titles, text and folders.</p></div>\n"
+        . "<div class=\"modal-body\">\n";
+    if ($scopeFolderId !== null) {
+        echo "<div class=\"btn-group doc-segmented cmdk-scope mb-2\" role=\"group\" aria-label=\"Search scope\">"
+            . "<input type=\"radio\" class=\"btn-check\" name=\"cmdk-scope\" id=\"cmdk-scope-folder\" value=\"folder\"><label class=\"btn btn-outline-secondary btn-sm\" for=\"cmdk-scope-folder\">This folder</label>"
+            . "<input type=\"radio\" class=\"btn-check\" name=\"cmdk-scope\" id=\"cmdk-scope-all\" value=\"all\" checked><label class=\"btn btn-outline-secondary btn-sm\" for=\"cmdk-scope-all\">All docs</label>"
+            . "</div>\n";
+    }
+    echo "<div id=\"cmdk-results\" role=\"listbox\" aria-label=\"Results\"></div>\n"
+        . "<p class=\"doc-muted mb-0\" id=\"cmdk-hint\">Type to search titles, text and folders. ↑/↓ move · Enter opens · ⌘/Ctrl+Enter creates.</p></div>\n"
         . "</div></div>\n</div>\n";
 }
 
@@ -642,7 +671,12 @@ function docsRenderFooter(array $options = []): void
             docsRenderBottomBar($pending, (string)$state['back_href'], (bool)$state['back_disabled'], (string)$state['new_href']);
         }
         docsRenderMenuSheet($page, $pending, (string)($state['skin'] ?? DOCS_DEFAULT_SKIN));
-        docsRenderCmdk();
+        $scope = $state['scope_folder_id'] ?? null;
+        docsRenderCmdk(is_int($scope) ? $scope : null, (string)($state['new_href'] ?? '/admin/doc.php?new=1'));
+        // Exactly one shared drawer (§7) on every signed-in page; without a document it opens on the companion tab.
+        require_once __DIR__ . '/workspace.php';
+        echo docsRenderDrawer(is_array($state['drawer'] ?? null) ? $state['drawer'] : []);
+        echo docsRenderKeyboardHelp();
         if ($page !== 'companion') {
             echo docsRenderCompanionBubble();
         }
@@ -650,7 +684,11 @@ function docsRenderFooter(array $options = []): void
     docsRenderConfirmModal();
     echo '<script src="' . DOCS_BOOTSTRAP_JS_SRC . "\"></script>\n";
     echo "<script>\n" . docsShellScript() . "</script>\n";
-    foreach ((array)($options['scripts'] ?? []) as $src) {
+    $scripts = (array)($options['scripts'] ?? []);
+    if ($chrome) {
+        array_unshift($scripts, '/assets/js/shell.js?v=' . DOCS_UI_ASSET_VERSION);
+    }
+    foreach ($scripts as $src) {
         echo '<script type="module" src="' . docsE((string)$src) . "\"></script>\n";
     }
     echo "</body>\n</html>\n";
