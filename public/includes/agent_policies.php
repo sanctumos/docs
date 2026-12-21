@@ -58,8 +58,14 @@ function docsResolveAgentPolicyLevel(int $agentUserId, ?int $folderId = null, ?P
  * @throws DocsValidationException invalid level / target not an agent
  * @throws DocsNotFoundException unknown user or folder
  */
-function docsSetAgentPolicy(int $agentUserId, ?int $folderId, string $level, ?PDO $db = null): array
-{
+function docsSetAgentPolicy(
+    int $agentUserId,
+    ?int $folderId,
+    string $level,
+    ?PDO $db = null,
+    ?bool $allowPublicShare = null,
+    ?int $maxProposalsPerHour = null
+): array {
     $db = $db ?? docsGetDb();
     if (!in_array($level, DOCS_POLICY_LEVELS, true)) {
         throw new DocsValidationException('level must be one of: ' . implode(', ', DOCS_POLICY_LEVELS) . '.', 'validation.invalid_level');
@@ -74,17 +80,43 @@ function docsSetAgentPolicy(int $agentUserId, ?int $folderId, string $level, ?PD
     if ($folderId !== null) {
         docsRequireFolder($folderId, $db);
     }
+    if ($maxProposalsPerHour !== null && ($maxProposalsPerHour < 1 || $maxProposalsPerHour > 100000)) {
+        throw new DocsValidationException('max_proposals_per_hour must be a positive integer.', 'validation.invalid_max_proposals_per_hour');
+    }
     $now = docsUtcNow();
     $existing = docsGetPolicyRow($agentUserId, $folderId, $db);
     if ($existing === null) {
         $db->prepare(
-            'INSERT INTO agent_policies (agent_user_id, folder_id, level, created_at, updated_at) VALUES (:u, :f, :l, :t, :t)'
-        )->execute([':u' => $agentUserId, ':f' => $folderId, ':l' => $level, ':t' => $now]);
+            'INSERT INTO agent_policies (agent_user_id, folder_id, level, max_proposals_per_hour, allow_public_share, created_at, updated_at)
+             VALUES (:u, :f, :l, :m, :s, :t, :t)'
+        )->execute([
+            ':u' => $agentUserId, ':f' => $folderId, ':l' => $level, ':t' => $now,
+            ':m' => $maxProposalsPerHour ?? 60, ':s' => $allowPublicShare === true ? 1 : 0,
+        ]);
     } else {
-        $db->prepare('UPDATE agent_policies SET level = :l, updated_at = :t WHERE id = :id')
-            ->execute([':l' => $level, ':t' => $now, ':id' => $existing['id']]);
+        // Omitted optional fields keep their stored value.
+        $db->prepare('UPDATE agent_policies SET level = :l, max_proposals_per_hour = :m, allow_public_share = :s, updated_at = :t WHERE id = :id')
+            ->execute([
+                ':l' => $level, ':t' => $now, ':id' => $existing['id'],
+                ':m' => $maxProposalsPerHour ?? $existing['max_proposals_per_hour'],
+                ':s' => ($allowPublicShare ?? $existing['allow_public_share']) ? 1 : 0,
+            ]);
     }
     return docsGetPolicyRow($agentUserId, $folderId, $db);
+}
+
+/** Effective allow_public_share: folder row beats global row; no row = denied. */
+function docsResolveAgentAllowPublicShare(int $agentUserId, ?int $folderId = null, ?PDO $db = null): bool
+{
+    $db = $db ?? docsGetDb();
+    if ($folderId !== null) {
+        $row = docsGetPolicyRow($agentUserId, $folderId, $db);
+        if ($row !== null) {
+            return $row['allow_public_share'];
+        }
+    }
+    $row = docsGetPolicyRow($agentUserId, null, $db);
+    return $row !== null && $row['allow_public_share'];
 }
 
 /** @return list<array<string,mixed>> */
